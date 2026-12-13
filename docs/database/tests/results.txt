@@ -1,0 +1,19 @@
+test_01_schema_and_foreign_keys (__main__.Schema.test_01_schema_and_foreign_keys) ... ok
+test_02_unique_assignment (__main__.Schema.test_02_unique_assignment) ... ok
+test_03_single_open_and_atomic_replacement (__main__.Schema.test_03_single_open_and_atomic_replacement) ... ok
+test_04_event_scope_and_immutability (__main__.Schema.test_04_event_scope_and_immutability) ... ok
+test_05_failed_batch_rolls_back_when_transaction_aborted (__main__.Schema.test_05_failed_batch_rolls_back_when_transaction_aborted) ... ok
+test_06_assertion_guard (__main__.Schema.test_06_assertion_guard) ... ok
+test_07_contract_overlap_and_version (__main__.Schema.test_07_contract_overlap_and_version) ... ok
+test_08_availability_windows (__main__.Schema.test_08_availability_windows) ... ok
+test_09_draft_and_published_overlap (__main__.Schema.test_09_draft_and_published_overlap) ... ok
+test_10_publication_seal (__main__.Schema.test_10_publication_seal) ... ok
+test_11_closing_lock_snapshot_and_reopen (__main__.Schema.test_11_closing_lock_snapshot_and_reopen) ... ok
+test_12_report_seal (__main__.Schema.test_12_report_seal) ... ok
+test_13_idempotency (__main__.Schema.test_13_idempotency) ... ok
+test_14_strict_types_and_invalid_duration (__main__.Schema.test_14_strict_types_and_invalid_duration) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.532s
+
+OK
