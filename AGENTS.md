@@ -3,7 +3,7 @@
 ## 작업 전
 - README와 PRD, 관련 기능 ID, business-rules, open-decisions를 읽는다.
 - 작업 범위, 관련 요구사항 ID, 완료 조건을 명시한다. 미결 정책을 사실로 간주하지 않는다.
-- Orca 등 병렬 에이전트 환경에서는 작업별 브랜치/워크트리를 권장한다. 실제 Orca 연동 방식은 아직 결정하지 않았다.
+- Orca 등 병렬 에이전트 환경에서는 작업별 브랜치/워크트리를 권장한다. Orca에서 작업별 Worktree를 사용한다.
 
 ## 구현 원칙
 - Internal-first, YAGNI, KISS. 현재 매장 요구 우선, 데이터/정책/UI 경계 분리.
@@ -19,3 +19,14 @@
 - 요구사항 변경은 문서에 먼저 반영하고 변경 이유 및 영향 범위를 기록한다. 중요한 기술 결정은 docs/adr에 남긴다.
 - 작업 완료 시 변경 파일, 요구사항 ID, 테스트 실행 결과, 미검증 사항, 후속 작업을 기록한다. 테스트하지 않은 것을 통과했다고 표시하지 않는다.
 - 프로젝트별 실제 빌드/테스트 명령은 스택 확정 뒤 이 파일에 추가한다.
+
+## v0.2 실행 지침
+- docs/architecture/technical-stack.md, docs/database/logical-model.md, docs/development/roadmap.md를 참고한다.
+- 현장 미확정 정책은 설정 또는 명시적 미지원으로 처리하며 실제 기본값을 추정하지 않는다.
+- 인증 PoC는 배포 검증을 보고했으나 운영 CPU/보안 검증 및 요금제 결정 전 실제 운영 전환 금지. 공개 PoC 및 실제 계정 데이터 사용 금지.
+- 작업별 PROGRESS.md에 테스트 결과와 다음 작업을 남긴다. 명령은 실제 저장소 구성 후 확정한다.
+
+## v0.3 DB 구현
+- docs/database/implementation-handoff.md, constraints.md, transactions.md를 읽는다. reference-schema.sql은 로컬 SQLite 검증 후보로만 취급한다.
+- 실제 auth-poc schema를 확인하기 전 라이브러리 migration을 재작성하지 않는다. 공용 스키마 담당자는 한 명으로 제한한다.
+- 조건부 UPDATE 0행은 오류가 아니다. 원자적 상태 assertion 및 D1 rollback 검증 필수. Drizzle raw parameterized batch 문제 패턴 금지.
