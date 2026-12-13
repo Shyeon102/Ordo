@@ -1,6 +1,6 @@
-# ORDO — Product Requirements Document v0.1
+# ORDO — Product Requirements Document v0.2
 
-2026-12-12 | 제품 정의 기준선 | 일부 운영 정책 미결
+2026-12-13 | 제품 정의 기준선 | 일부 운영 정책 미결
 
 ## 1. 제품 및 범위
 현재 4개 레스토랑의 스케줄, 근태, 월별 근무시간 정산을 통합한다. 장기 SaaS 가능성을 유지하지만 실제 내부 업무에 최적화한다. 별도 네이티브 앱 없이 반응형 Web/PWA를 제공한다.
@@ -36,4 +36,4 @@ Super Admin(사업주): 조직/관리자/권한 관리. Admin: 실장, 매니저
 - 무료 인프라 목표가 안정성을 훼손하면 운영자와 비용 조정.
 
 ## 6. 문서 참조
-상세 기능은 functional-requirements.md, 계산/권한 불변 조건은 business-rules.md, 품질 목표는 non-functional-requirements.md, 미결 항목은 open-decisions.md, 테스트는 acceptance-tests.md 참조. 아직 기술 스택/ERD/API/UI 디자인 확정 단계가 아니다.
+상세 기능은 functional-requirements.md, 계산/권한 불변 조건은 business-rules.md, 품질 목표는 non-functional-requirements.md, 미결 항목은 open-decisions.md, 테스트는 acceptance-tests.md 참조. 기술 스택 및 논리 ERD는 별도 문서 참조. 물리 스키마/API/UI는 후속 설계 대상이다.
