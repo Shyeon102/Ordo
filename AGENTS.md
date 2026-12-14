@@ -35,3 +35,8 @@
 - 작업 시작 시 docs/development/foundation.md, docs/design/MVP_REVISION.md, docs/api/api-00.md 및 PROGRESS.md 확인. 공용 루트와 잠금 파일은 통합 담당자가 조정한다.
 - 루트에서 pnpm install --frozen-lockfile, pnpm typecheck, pnpm test, pnpm build 실행. 계약 변경 시 python3 docs/api/validate_contract.py (jsonschema 필요), DB 참조 검증은 python3 docs/database/tests/test_reference_schema.py 실행.
 - DB-01은 별도 브랜치다. 원격 검증 및 조율 후 통합한다. 원본 워크트리의 미커밋 API-00 사본과 이 브랜치를 중복 적용하지 않는다.
+
+## Git 및 PR 작업 방식
+- 각 작업 또는 스텝은 별도 codex/ 브랜치에서 진행하고 검증 후 커밋, push, Draft PR 생성까지 수행한다. 사용자가 검토하고 직접 병합한다.
+- PR에는 목적, 관련 요구사항, 변경 범위, 주요 결정, 검증 명령과 실제 결과, 미검증 사항, 의존 PR과 병합 순서를 한국어로 작성한다.
+- 독립 작업은 최신 main에서 시작한다. 선행 PR이 필요한 경우 해당 브랜치에서 분기하고 그 브랜치를 대상으로 변경분만 검토한다. 선행 병합 후 main 대상과 차이를 다시 확인한다.
