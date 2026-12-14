@@ -19,3 +19,8 @@ One task per worktree/session; commit checkpoints and PROGRESS.md. Shared contra
 
 ## v0.3 checkpoint
 Physical reference SQL, constraints, indexes, transactions and local tests prepared. Execute DB-01 handoff next; API contract design may start from the logical schema in parallel, with shared changes reviewed. Network/auth/db/excel PoCs reported; Web Push pending.
+
+
+## 2026-12-14 · v0.4.1
+
+[Foundation 작업 순서](foundation.md)와 [검증 결과](../../PROGRESS.md)를 우선한다. API-00 공통 계층과 DB-01의 로컬 검증을 마쳤다. WEB-00과 API-00 후속을 병행하고 API-01에서 합성 계정의 첫 로그인 흐름을 연결한다. 기존 로드맵의 단계는 초기 계획이다.

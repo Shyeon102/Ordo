@@ -11,3 +11,8 @@ Evidence: user-supplied status reports for Network, Authentication and Database;
 | Web Push | No new report supplied. | Conditional; device compatibility and delivery/privacy tests pending. |
 
 The Free account was reported in DB PoC; authentication requests above the documented 10ms limit succeeded but Excel observed actual exceededCpu errors. Do not rely on intermittent allowance. Paid recommendation is not a billing action. Local reference schema tests are separate from these PoCs.
+
+
+## 2026-12-14 확인
+
+별도 PoC 저장소 push-poc@bd90d0f는 VAPID subject 변경 후 Apple 201 수락을 보고한다. [당시 보고서](web-push-reported.md) 이후의 변경이다. 잠금 화면과 알림센터 수신은 현장 검증 대상으로 남는다.

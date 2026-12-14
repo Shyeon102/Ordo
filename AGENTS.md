@@ -30,3 +30,8 @@
 - docs/database/implementation-handoff.md, constraints.md, transactions.md를 읽는다. reference-schema.sql은 로컬 SQLite 검증 후보로만 취급한다.
 - 실제 auth-poc schema를 확인하기 전 라이브러리 migration을 재작성하지 않는다. 공용 스키마 담당자는 한 명으로 제한한다.
 - 조건부 UPDATE 0행은 오류가 아니다. 원자적 상태 assertion 및 D1 rollback 검증 필수. Drizzle raw parameterized batch 문제 패턴 금지.
+
+## v0.4.1 개발 기준선
+- 작업 시작 시 docs/development/foundation.md, docs/design/MVP_REVISION.md, docs/api/api-00.md 및 PROGRESS.md 확인. 공용 루트와 잠금 파일은 통합 담당자가 조정한다.
+- 루트에서 pnpm install --frozen-lockfile, pnpm typecheck, pnpm test, pnpm build 실행. 계약 변경 시 python3 docs/api/validate_contract.py (jsonschema 필요), DB 참조 검증은 python3 docs/database/tests/test_reference_schema.py 실행.
+- DB-01은 별도 브랜치다. 원격 검증 및 조율 후 통합한다. 원본 워크트리의 미커밋 API-00 사본과 이 브랜치를 중복 적용하지 않는다.
