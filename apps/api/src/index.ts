@@ -1,6 +1,7 @@
 import { healthResponseSchema } from "@ordo/contracts";
 import { Hono } from "hono";
 import { ApiError, errorResponse, type ApiEnv } from "./errors.js";
+import { guardRequest } from "./request-guards.js";
 
 export function createApi() {
   const app = new Hono<ApiEnv>();
@@ -12,6 +13,8 @@ export function createApi() {
     c.header("Cache-Control", "no-store");
     await next();
   });
+
+  app.use("/api/*", guardRequest);
 
   app.onError((error, c) => {
     if (error instanceof ApiError) return errorResponse(c, error);

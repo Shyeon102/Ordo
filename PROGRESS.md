@@ -1,3 +1,10 @@
+# 2026-12-14 · API-00 요청 출처와 본문 한도
+
+- IAM-07/10, SEC-02, DAT-01. 기준 e9ba9e9, 작업 브랜치 `codex/api-00-request-guards`. 커밋은 `git log --oneline e9ba9e9..codex/api-00-request-guards`로 확인한다.
+- apps/api/src/index.ts, request-guards.ts, apps/api/test/api.test.ts, packages/contracts/src/index.ts, docs/api/{api-00.md,conventions.md,errors.md,openapi.json}, PROGRESS.md 변경. 쿠키 유무와 무관하게 동일 출처를 요구하고 선언값과 실제 바이트를 검사한다. 파싱 전 메모리 사용을 제한하기 위해 초기 한도를 1 MiB로 정했다.
+- pnpm typecheck, pnpm test 34/34, pnpm build 통과. docs/api/validate_contract.py 정적 검증 통과(110개 작업, 83개 경로, 92개 DTO, 요구사항 69/69). 별도 로컬 Miniflare에서 빌드 결과에 임시 JSON 처리기를 연결해 Origin 누락·불일치 403, 정상 전달 200, 한도 초과 413을 확인했다. 테스트용 경로는 배포 코드에 없다.
+- 미검증 범위는 실제 Better Auth, 배포 도메인 제한, 원격 Worker와 D1이다. 다음 단계에서 ETag 428/412 및 재시도 충돌 409를 다룬다. 인증 어댑터 연결 시 실제 첫 로그인과 세션 동작을 다시 확인한다.
+
 # 2026-12-14 · 개발 기준선
 
 **로컬 개발 착수 가능** · [작업 지침](docs/development/foundation.md). 제품 문서와 디자인 R1의 기준은 426c650이다. 이 브랜치의 변경 목록과 커밋은 `git log --oneline --stat 426c650..HEAD`로 확인한다.

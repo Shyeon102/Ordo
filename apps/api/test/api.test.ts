@@ -32,7 +32,7 @@ function testApi() {
 function post(body: string, query = "limit=20", mediaType = "application/json", key = "test-request-0001") {
   return testApi().request(`/api/v1/items/item-1?${query}`, {
     method: "POST",
-    headers: { "Content-Type": mediaType, "Idempotency-Key": key },
+    headers: { Origin: "http://localhost", "Content-Type": mediaType, "Idempotency-Key": key },
     body,
   });
 }
@@ -132,4 +132,65 @@ it("uses the v0.4 cursor envelope for empty and final pages", () => {
 
 it("rejects short idempotency keys before the handler runs", async () => {
   await readError(await post('{"revision":0}', "limit=20", "application/json", "short"), 422);
+});
+
+const origin = "https://ordo.invalid";
+const probe = origin + "/api/auth/probe";
+const limit = 1024 * 1024;
+
+function probeApi() {
+  return createApi().all("/api/auth/probe", async (c) => c.text(await c.req.raw.text()));
+}
+
+it.each(["", "null", "http://ordo.invalid", origin + ":444", origin + "/", origin + ".invalid"])(
+  "rejects invalid Origin %j before cookie-free auth", async (value) => {
+    const headers = new Headers({ "X-Forwarded-Host": "other.invalid" });
+    if (value) headers.set("Origin", value);
+    const response = await probeApi().request(probe, { method: "POST", headers });
+    expect((await readError(response, 403)).code).toBe("ORIGIN_REJECTED");
+  },
+);
+
+it.each(["PUT", "PATCH", "DELETE"])("protects %s with an existing cookie", async (method) => {
+  const response = await probeApi().request(probe, { method, headers: { Cookie: "test=fixture" } });
+  expect((await readError(response, 403)).code).toBe("ORIGIN_REJECTED");
+});
+
+it.each(["GET", "HEAD", "OPTIONS"])("does not require Origin for %s", async (method) => {
+  expect((await probeApi().request(probe, { method })).status).toBe(200);
+});
+
+it("keeps unknown same-origin writes unregistered", async () => {
+  await readError(await app.request(probe, { method: "POST", headers: { origin } }), 404);
+});
+
+it("preserves exactly 1 MiB for the raw handler", async () => {
+  const body = "a".repeat(limit - 3) + "한";
+  const response = await probeApi().request(probe, { method: "POST", headers: { origin }, body });
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(body);
+});
+
+it("rejects an oversized declaration before parsing", async () => {
+  const response = await probeApi().request(probe, {
+    method: "POST", headers: { origin, "Content-Length": String(limit + 1) }, body: "{}",
+  });
+  expect((await readError(response, 413)).code).toBe("PAYLOAD_TOO_LARGE");
+});
+
+it.each([undefined, "1"])("counts streamed bytes with Content-Length %s", async (length) => {
+  const headers = new Headers({ origin });
+  if (length) headers.set("Content-Length", length);
+  const cancel = vi.fn();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(limit - 2));
+      controller.enqueue(new TextEncoder().encode("한"));
+    },
+    cancel,
+  });
+  const init = { method: "POST", headers, body, duplex: "half" };
+  const response = await probeApi().request(new Request(probe, init));
+  expect((await readError(response, 413)).code).toBe("PAYLOAD_TOO_LARGE");
+  expect(cancel).toHaveBeenCalledOnce();
 });

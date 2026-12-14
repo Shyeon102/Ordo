@@ -5,6 +5,7 @@ Stable machine codes; `messageKey` maps to ko/fr/en. Do not forward SQL/library 
 | HTTP | Code | Client behavior |
 |---|---|---|
 | 400 | INVALID_JSON | Fix malformed JSON. |
+| 413 | PAYLOAD_TOO_LARGE | Reduce the request body to at most 1 MiB. |
 | 415 | UNSUPPORTED_MEDIA_TYPE | Send JSON. |
 | 500 | INTERNAL_ERROR | Record the request ID. Reconcile uncertain writes before retry. |
 | 409 | CONFLICT | Generic application conflict. Prefer domain codes in business routes. |
