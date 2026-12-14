@@ -44,6 +44,10 @@ for path, methods in api['paths'].items():
         assert len(keys) == len(set(keys)), oid
         assert placeholders == {p['name'] for p in parameters if p['in']=='path' and p['required']}, oid
         assert '401' in op['responses'] and '403' in op['responses'], oid
+        for header in ('If-Match', 'Idempotency-Key'):
+            if ('header', header) in keys:
+                assert parameters[keys.index(('header', header))].get('required') is True, oid
+                assert {'400', '409'} <= op['responses'].keys(), oid
         if ('header','If-Match') in keys:
             assert {'412','428'} <= op['responses'].keys(), oid
         assert any(k.startswith('2') for k in op['responses']), oid

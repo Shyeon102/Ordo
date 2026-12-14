@@ -1,3 +1,11 @@
+# 2026-12-14 · API-00 동시 수정 방지와 재시도 충돌
+
+- IAM-10, SEC-02, DAT-01, ATT-04. 기준은 PR #2의 692c8f6이며 커밋 목록은 `git log --oneline 692c8f6..codex/api-00-write-guards`로 확인한다.
+- apps/api/src/write-guards.ts에 범위별 ETag, 필수 헤더 조합 3종, 권한 확인 후 성공 기록 재생과 경합 처리를 추가했다. apps/api/test/write-guards.test.ts에 합성 저장소와 Hono 테스트를 추가했다. packages/contracts/src/index.ts, docs/api/api-00.md, docs/api/validate_contract.py, PROGRESS.md를 갱신했다.
+- pnpm typecheck, pnpm test 53/53(신규 19), pnpm build, docs/api/validate_contract.py 통과. 계약 110개 중 헤더 대상 46개(버전만 17, 키만 14, 둘 다 15). 두 요청을 저장 직전에 동기화해 동일·변경 요청, 다른 키, 권한 철회 시 한 건만 반영됨을 확인했다.
+- 별도 로컬 Miniflare 임시 라우트와 가상 저장소에서 GET 2회 사이 POST 6회(428, 400, 201, 201 재생, 409, 412)를 확인했다. 버전은 1에서 2로 한 번만 변경됐다.
+- 실제 업무 라우트 및 인증 연결, DB-01 원자적 배치·중복 키·롤백·보존 기간, 원격 Worker/D1은 미검증이다. 다음 단계에서 인증 어댑터와 오류 파서를 준비하고 DB-01 통합 후 실제 저장소 경합을 재검증한다.
+
 # 2026-12-14 · API-00 요청 출처와 본문 한도
 
 - IAM-07/10, SEC-02, DAT-01. 기준 e9ba9e9, 작업 브랜치 `codex/api-00-request-guards`. 커밋은 `git log --oneline e9ba9e9..codex/api-00-request-guards`로 확인한다.
