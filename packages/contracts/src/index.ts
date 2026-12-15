@@ -5,6 +5,7 @@ export const utcInstantSchema = z.iso.datetime();
 export const localDateSchema = z.iso.date();
 export const localTimeSchema = z.iso.time({ precision: -1 });
 export const revisionSchema = z.int().nonnegative();
+export const entityTagSchema = z.string().min(3).max(260).regex(/^"[!#-~]+"$/);
 export const idempotencyKeySchema = z.string().min(16).max(128).regex(/^[A-Za-z0-9._:-]+$/);
 export const idempotencyHeadersSchema = z.object({
   "idempotency-key": idempotencyKeySchema,
@@ -41,6 +42,10 @@ export const errorStatus = {
   PAYLOAD_TOO_LARGE: 413,
   RESOURCE_NOT_FOUND: 404,
   CONFLICT: 409,
+  IDEMPOTENCY_KEY_REUSED: 409,
+  CONCURRENT_WRITE: 409,
+  STALE_VERSION: 412,
+  PRECONDITION_REQUIRED: 428,
   UNSUPPORTED_MEDIA_TYPE: 415,
   INTERNAL_ERROR: 500,
 } as const;
