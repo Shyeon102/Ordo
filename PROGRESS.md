@@ -1,0 +1,24 @@
+# 2026-12-14 · 개발 기준선
+
+**로컬 개발 착수 가능** · [작업 지침](docs/development/foundation.md). 제품 문서와 디자인 R1의 기준은 426c650이다. 이 브랜치의 변경 목록과 커밋은 `git log --oneline --stat 426c650..HEAD`로 확인한다.
+
+## 출처와 범위
+
+- api-foundation은 d59b05c 초기 상태였다. codex/ordo-v04-ux(5043e09)에 미커밋 API-00이 있어 apps/api, packages/contracts, docs/api/api-00.md 및 루트 pnpm·TS 설정을 독립 사본으로 가져왔다. 원본 워크트리에 이후 변경이 있으면 이 사본과 대조한다.
+- API 전용 v0.4 ZIP에서 docs/api, API ADR 및 Web Push 보고서를 반영했다. docs/product, docs/adr/0005-api-contract.md와 API 초안에 IAM-07/09, ELM-02, AVL-03/05, SCH-02/05/06 결정을 반영했다. API 계약 후보는 0.4.1이다.
+- API-00의 공통 오류 messageKey·details, 422, 목록 meta.nextCursor, 요청 키 최소 길이 및 no-store를 맞췄다. 실행 라우트는 GET /api/v1/health 하나다. 원본 테스트용 items 라우트는 테스트에서만 등록한다. MNT-01, I18N-01/02, PRV-01, OBS-01, SEC-02, DAT-01 관련.
+- README, AGENTS, docs/development, docs/results 및 .gitignore에 개발 진입점, 파일 소유 범위와 검증 절차를 정리했다. 다른 에이전트의 작업과 DB 마이그레이션은 원본에서 유지했다.
+
+## 실행 결과
+
+| 대상 | 실제 결과 |
+|---|---|
+| API-00 사본 | 최초 오프라인 설치 시 캐시 경로 오류. pnpm install --frozen-lockfile로 복구, 변경 전 pnpm test 15/15 |
+| 현재 브랜치 | pnpm typecheck, pnpm build 통과. pnpm test 17/17. 빌드된 app.fetch() 호출 200, no-store 및 status ok |
+| API 계약 | python docs/api/validate_contract.py 통과. Python 가상환경 jsonschema 4.26.0. 경로 83, 도메인 작업 110, DTO 92, 기능 ID 69/69, 유효 12개·무효 5개 예제 및 경로 목록 대조. 전체 OpenAPI 적합성 및 Zod 일치 검증은 후속 |
+| 참조 SQL | python3 docs/database/tests/test_reference_schema.py 14/14 |
+| 격리 통합 연습 | bb733d0의 packages/database, DB 문서, workspace 설정·lock을 임시 폴더에 추출하고 이 브랜치 API·계약과 루트 manifest를 복사했다. 최초 offline 캐시 부족 후 pnpm install --no-frozen-lockfile 및 frozen 재설치 성공. pnpm typecheck, pnpm build 통과. pnpm test에서 API 17/17, workerd DB 30/30. pnpm --filter @ordo/database parity 통과(54 테이블, 34 인덱스, 124 트리거). 기존 workerd 플러그인 지원 종료 경고 |
+
+## 미검증 및 후속
+
+API-00의 Origin·요청 크기·인증 어댑터·ETag·멱등 재실행·도메인 DTO와 WEB-00의 앱 구조가 다음 작업이다. DB와 API의 동시 패키지 실행까지만 검증했다. 업무 API와 DB의 종단 간 실행, 원격 D1 병합 조건, 실제 기기 Push 수신과 매장 운영 검증은 남아 있다. 원격 브랜치는 로컬 추적 정보만 참고했다.
