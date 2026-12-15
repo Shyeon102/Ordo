@@ -6,6 +6,7 @@
 - `@ordo/contracts`는 Hono 의존성 없이 Zod 스키마와 추론 타입을 공유한다. 공통 원시값은 비어 있지 않은 불투명 문자열 ID, UTC ISO 시각, 달력 날짜와 24시간제 현지 시각, 0 이상의 안전한 정수 버전이다. 업무상 현지 시각은 Europe/Paris로 해석한다. DST 변환과 유효 근무시간 판정은 도메인에서 처리한다.
 - 목록 요청은 선택적 `cursor`와 `limit`(십진수 1–100)을 재사용할 수 있다. 응답 페이지는 `data` 배열과 `meta.nextCursor`를 사용한다. 마지막 페이지는 null을 반환한다. 기본 페이지 크기와 정렬은 각 엔드포인트에서 정한다.
 - 멱등 키는 선택적으로 적용할 HTTP 헤더 계약이다. 대소문자 구분 문자열이며 16–128자 ASCII 영문, 숫자, 점, 밑줄, 콜론, 하이픈을 허용한다. 재사용 충돌과 버전 충돌은 409로 전달할 수 있다. 키 보관, 재실행 방지, 트랜잭션, 리소스 버전 확인은 도메인 라우트에서 구현한다.
+- IAM-07/10, SEC-02, DAT-01에 따라 `/api/*`의 GET, HEAD, OPTIONS 외 요청은 첫 로그인부터 요청 URL과 동일한 Origin만 허용한다. 누락·null·불일치는 403이다. 본문은 초기 기술 한도 1 MiB까지 허용하고 선언 길이와 실제 바이트 수 중 하나라도 초과하면 413으로 중단한다. 출처와 크기 검사를 통과한 미등록 경로는 404다.
 - 요청 검증기는 path, query, JSON body, 선택한 헤더를 검증한 결과를 `c.req.valid(...)`로 전달한다. 반복 query 값은 배열로 유지한다. 각 라우트는 객체 계약을 정의할 때 낯선 필드 거부가 필요하면 strict 객체를 사용한다. JSON은 `application/json` 또는 `application/*+json`을 받는다. 깨진 JSON은 400, 지원하지 않는 Content-Type은 415, 스키마 실패는 422이다.
 - 에러 응답은 `{"error":{"code":"…","requestId":"…","messageKey":"errors.VALIDATION_FAILED","details":[{"field":"json","code":"invalid_type"}]}}` 형식이다. `details`는 스키마 실패에만 제공한다. 요청에서 가져온 값이나 동적 필드명, 라이브러리 메시지는 응답 및 공통 오류 로그에 넣지 않는다. UI는 messageKey를 번역 키로 사용한다. 요청마다 서버가 UUID를 발급하고 `X-Request-Id` 헤더로 돌려준다.
 - 라우트 미일치는 404, 처리되지 않은 예외는 500이다. 의도된 API 오류는 `ApiError`와 공유 코드로 표현한다. 모든 응답은 `Cache-Control: no-store`를 사용한다.

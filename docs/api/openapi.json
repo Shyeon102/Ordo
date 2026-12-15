@@ -3,7 +3,7 @@
   "info": {
     "title": "Ordo application API (design candidate)",
     "version": "0.4.1-draft",
-    "description": "Ordo domain API only. Better Auth native endpoints and cookie name must be mapped from actual auth-poc; no fabricated routes. Read conventions.md and workflows.md for cross-field and authorization rules."
+    "description": "Ordo domain API only. Writes require same-origin Origin (403 ORIGIN_REJECTED) and at most 1048576 body bytes (413 PAYLOAD_TOO_LARGE). Better Auth native endpoints and cookie name must be mapped from actual auth-poc; no fabricated routes. Read conventions.md and workflows.md for cross-field and authorization rules."
   },
   "servers": [
     {
