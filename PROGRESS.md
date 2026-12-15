@@ -1,3 +1,11 @@
+# 2026-12-15 · API-00 인증 어댑터와 공통 오류 처리
+
+- IAM-07/10, SEC-02, PRV-01, OBS-01, I18N-01. PR #1~3 병합 후 main 3ece9d3에서 분기했다. 커밋은 `git log --oneline 3ece9d3..codex/api-00-session-errors`로 확인한다.
+- auth-poc df7772b 및 DB-01 bb733d0의 계정 연결 조건을 대조했다. apps/api/src/access.ts, apps/api/test/access.test.ts, packages/contracts/src/index.ts, docs/api/api-00.md, PROGRESS.md 변경. 매 요청 세션과 계정·조직 상태, 대상 범위와 기능 권한을 검사하는 미들웨어 및 공유 오류 파서를 추가했다.
+- pnpm install --frozen-lockfile은 샌드박스 DNS 오류 후 재실행 통과. pnpm typecheck, pnpm test 83/83(신규 30), pnpm build, docs/api/validate_contract.py 통과. 빌드된 errorStatus와 docs/api/errors.md 42개 코드 및 상태가 일치했다.
+- 로컬 Miniflare의 임시 보호 라우트와 합성 어댑터로 범위 밖 404, 기능 거부 403, 의존성 장애 503, 정상 사용자 200, 세션 취소 후 401 확인. 실제 Better Auth 쿠키·세션 취소, DB-01 조회 및 권한 SQL, 원격 Worker/D1은 미검증이다.
+- 다음 작업은 Zod와 OpenAPI 계약 대조 및 WEB-00 클라이언트 연계다. API-01에서 실제 세션과 DB 어댑터를 연결하고 교차 매장 권한을 검증한다.
+
 # 2026-12-14 · API-00 동시 수정 방지와 재시도 충돌
 
 - IAM-10, SEC-02, DAT-01, ATT-04. 기준은 PR #2의 692c8f6이며 커밋 목록은 `git log --oneline 692c8f6..codex/api-00-write-guards`로 확인한다.
