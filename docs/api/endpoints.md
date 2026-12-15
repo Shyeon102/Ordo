@@ -2,6 +2,12 @@
 
 All routes relative to `/api/v1`. Auth native routes are separately mapped from the actual auth PoC. Request/response DTO details and status codes: `openapi.json`. All operations also apply `conventions.md` and `workflows.md`. Requirement tags include policy dependencies; they are not test or implementation results.
 
+## Infrastructure
+
+| Method and path | Access | Requirement IDs | Request → Response | Guard |
+|---|---|---|---|---|
+| `GET /health` | public | OBS-01 MNT-01 | - → health status | — |
+
 ## Identity
 
 | Method and path | Access | Requirement IDs | Request → Response | Guard |

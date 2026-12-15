@@ -11,11 +11,11 @@ export const idempotencyHeadersSchema = z.object({
   "idempotency-key": idempotencyKeySchema,
 });
 
-const cursorSchema = z.string().min(1).max(1024);
+const cursorSchema = z.string().min(1).max(2048);
 export const paginationQuerySchema = z.strictObject({
   cursor: cursorSchema.optional(),
   limit: z.string().regex(/^[1-9][0-9]{0,2}$/)
-    .transform(Number).pipe(z.int().max(100)).optional(),
+    .transform(Number).pipe(z.int().min(1).max(100)).optional(),
 });
 
 export function successSchema<T extends z.ZodType>(data: T) {
