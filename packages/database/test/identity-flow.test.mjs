@@ -229,3 +229,19 @@ it("serializes concurrent employee registration and token consumption", async ()
   expect(claims.map((r) => r.status).sort()).toEqual([200, 401]);
   expect(await scalar("SELECT COUNT(*) FROM account")).toBe(2);
 });
+
+it("redacts other memberships from the current employee directory", async () => {
+  const cookie = await signIn();
+  const get = (path) => call("/api/v1/employees" + path, undefined, cookie);
+  expect((await get("")).status).toBe(403);
+  await run("DELETE FROM admin_permission_overrides WHERE permission_key='employee.read'");
+  expect((await get("?storeId=b")).status).toBe(404);
+  expect((await (await get("")).json()).data).toEqual([]);
+  await run("INSERT INTO employee_store_assignments VALUES('o','e','a','ACTIVE','u',0,0)");
+  await register(cookie);
+  const page = await (await get("?storeId=a&limit=1")).json();
+  expect(page.data).toHaveLength(1);
+  const second = await (await get("?cursor=" + page.meta.nextCursor)).json();
+  expect(second.data[0].storeIds).toEqual(["a"]);
+  expect(second.meta.nextCursor).toBeNull();
+});

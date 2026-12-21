@@ -259,3 +259,49 @@ export async function redeemInvitation(db: D1Database, input: RedeemInvite, ip: 
     throw error;
   }
 }
+
+// Current directory only. Historical access needs a separate archive permission and scope.
+export async function listEmployees(
+  db: D1Database,
+  actor: Actor,
+  query: { storeId?: string; status?: string; cursor?: string; limit?: number },
+) {
+  const me = await identity(db, actor);
+  if (!me.permissions.includes("employee.read")) throw new ApiError("FORBIDDEN");
+  const { storeId, status, cursor = "", limit = 50 } = query;
+  if (storeId) await checkStores(db, actor, me, [storeId]);
+  const scope = me.adminStoreScope;
+  const rows = await db
+    .prepare(
+      `WITH visible AS (
+    SELECT m.employee_id,m.store_id FROM employee_store_assignments m JOIN stores s ON s.id=m.store_id
+    WHERE m.organization_id=? AND m.status='ACTIVE' AND s.status='ACTIVE'
+      AND (?=1 OR m.store_id IN (SELECT value FROM json_each(?)))
+    ORDER BY m.store_id
+ )
+ SELECT e.id,u.id AS userId,u.display_name AS displayName,b.username,e.employment_status AS employmentStatus,
+ u.status AS accountStatus,e.color,e.hired_at AS hiredAt,e.terminated_at AS terminatedAt,
+ json_group_array(v.store_id) AS stores
+ FROM employee_profiles e JOIN users u ON e.user_id=u.id LEFT JOIN user b ON b.id=u.auth_user_id
+ JOIN visible v ON v.employee_id=e.id WHERE e.organization_id=? AND e.id>? AND e.employment_status='ACTIVE'
+ AND (? IS NULL OR e.employment_status=?)
+ GROUP BY e.id HAVING (? IS NULL OR max(v.store_id=?)=1) ORDER BY e.id LIMIT ?`,
+    )
+    .bind(
+      actor.organizationId,
+      Number(scope.allStores),
+      JSON.stringify(scope.storeIds),
+      actor.organizationId,
+      cursor,
+      status ?? null,
+      status ?? null,
+      storeId ?? null,
+      storeId ?? null,
+      limit + 1,
+    )
+    .all();
+  const data = rows.results
+    .slice(0, limit)
+    .map(({ stores, ...row }) => EmployeeSchema.parse({ ...row, storeIds: JSON.parse(String(stores)) }));
+  return { data, meta: { nextCursor: rows.results.length > limit ? data.at(-1)!.id : null } };
+}

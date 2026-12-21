@@ -65,3 +65,7 @@ ID / 상태 / 날짜 / 변경 전후 / 선택 이유 / 원본 Figma node 링크 
 
 - [EMP-01](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-4626), [ADM-01 모바일](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-5896), [ADM-01 데스크톱](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-5979)을 브라우저에서 확인했다. 390×810 하단 탭과 1240×785의 184px 사이드바를 따른다. 선택 상태는 전역 --selected와 굵은 글자, aria-current로 구분한다.
 - 구현 제안으로 관리자 화면은 48rem에서 사이드바로 전환한다. 좁은 화면은 근태 마감, 매장 설정과 모드 전환을 본문에 배치한다. 모드 선택 전에는 매장 대신 언어 선택을 표시한다. 업무 데이터가 없을 때는 예시 인원·일정과 성공 상태를 표시하지 않는다.
+
+## 2026-12-21 · API-01C
+
+[ADM-05](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-6162), [ADM-09](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-6362)를 브라우저에서 확인했다. 2열 폼과 확인 영역은 좁은 화면에서 한 열로 배치한다. 소속은 복수 선택하며 계약은 DTO의 분 단위를 보존하도록 시간·분을 나눴다. 계약 입력 시 적용일이 필요해 시안에 시작일을 추가했다. 발급 직후만 만료 시각과 링크 복사를 제공한다. 직원 목록에서 다시 열면 새 링크 발급만 가능하다.

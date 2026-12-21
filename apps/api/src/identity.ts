@@ -1,5 +1,5 @@
 import { identity } from "./profile.js";
-import { createEmployee, issueInvitation, redeemInvitation } from "./workforce.js";
+import { listEmployees, createEmployee, issueInvitation, redeemInvitation } from "./workforce.js";
 import type { D1Database } from "@cloudflare/workers-types";
 import { StoreSchema, EmployeeCreateSchema, RedeemInviteSchema } from "@ordo/contracts/dto";
 import { idSchema, paginatedSchema, paginationQuerySchema } from "@ordo/contracts";
@@ -119,6 +119,18 @@ export function createIdentityApi(config: IdentityConfig) {
       }),
     );
   });
+  app.get(
+    "/api/v1/employees",
+    access,
+    validate(
+      "query",
+      paginationQuerySchema.extend({
+        storeId: z.string().min(1).max(128).optional(),
+        status: z.string().optional(),
+      }),
+    ),
+    async (c) => c.json(await listEmployees(db, c.var.actor, c.req.valid("query"))),
+  );
   app.post("/api/v1/employees", access, validate("json", EmployeeCreateSchema), async (c) => {
     const result = await createEmployee(db, c.var.actor, c.req.valid("json"), c.req.raw.headers);
     return c.json(result.body, result.status);
