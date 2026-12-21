@@ -1,3 +1,18 @@
+# 2026-12-21 · [API-01A] Better Auth 세션과 매장 범위 조회 연결
+
+## 목적과 범위
+IAM-01/03/04/05/07/10, SEC-02, ORG-01. apps/api/src/identity.ts의 createIdentityApi에서 DB-01과 같은 Better Auth 1.7.30과 어댑터를 사용한다. apps/api/package.json 및 pnpm-lock.yaml을 갱신했다. 변경 이력은 git log --stat 7d2cdbc..codex/api-01-session으로 확인한다.
+
+- PoC df7772b를 확인하고 사용자명 로그인과 로그아웃만 허용했다. 최초 Origin, 설정한 출처, DB 요청 제한, Secure·HttpOnly 쿠키를 적용한다. 토큰과 내부 계정 정보는 응답 본문에서 제외한다.
+- GET /api/v1/me와 /stores는 매 요청 활성 계정과 조직을 확인한다. 관리자 템플릿에 허용을 더하고 거부를 제외한다. 관리 매장과 직원 소속을 독립 조회하며 매장 목록은 ID 순으로 페이지를 나눈다.
+- 명시적인 D1·출처·비밀 주입이 필요하다. 기존 미설정 Vite 서버는 health만 유지한다.
+
+## 검증 및 후속 작업
+pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 130/130 통과(계약 7, API 83, 로컬 D1 35, 웹 5). packages/database/test/identity-flow.test.mjs에서 로그인·로그아웃, 공개 가입 차단, 실패 응답과 제한, 복수 자격, 정지, 타 조직 제외를 확인했다. 기존 Cloudflare 테스트 풀 경고가 있다. 원격·운영 환경과 브라우저 실제 인증은 미검증이다. 다음은 직원 등록·초대와 브라우저 연결이다.
+
+## 의존성과 병합 순서
+선행 PR #10의 codex/ui-00-navigation에서 분기했다. #10 병합 후 main과 차이를 다시 확인하고 사용자가 직접 병합한다. 이번 변경은 codex/api-01-session에 있다.
+
 # 2026-12-21 · UI-00 반응형 내비게이션
 
 - AUTH-01/02, EMP-01/11/14 공통 요소, ADM-01/03, ORG-01, I18N-01/02. 선행 PR #9 기준 커밋과 변경 파일은 `git log --stat 014ad50..codex/ui-00-navigation`에서 확인한다.
