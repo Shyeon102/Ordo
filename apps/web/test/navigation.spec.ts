@@ -139,3 +139,62 @@ test("store query session expiry closes the workspace", async ({ page }) => {
   await expect(page).toHaveURL(/\/session-expired$/);
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
+
+test("employee registration retries keep the key and invitation failures retry only issuance", async ({
+  page,
+}) => {
+  await session(page, { permissions: ["employee.create", "employee.read", "employee.invite", "store.read"] });
+  const keys: string[] = [];
+  let issued = 0;
+  await page.route("**/api/v1/employees*", (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { data: [], meta: { nextCursor: null } } });
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort();
+    return route.fulfill({
+      status: 201,
+      json: {
+        data: {
+          id: "new",
+          userId: "new-user",
+          username: null,
+          displayName: "가상 직원",
+          employmentStatus: "ACTIVE",
+          accountStatus: "INVITED",
+          color: "#242424",
+          storeIds: ["2"],
+          hiredAt: null,
+          terminatedAt: null,
+        },
+      },
+    });
+  });
+  await page.route("**/api/v1/users/new-user/invitations", (route) => {
+    issued++;
+    if (issued === 1) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({
+      status: 201,
+      json: {
+        data: {
+          url: new URL("/invite#token=" + crypto.randomUUID(), page.url()).href,
+          expiresAt: new Date(Date.now() + 60000).toISOString(),
+        },
+      },
+    });
+  });
+  await page.goto("/account/admin/employees");
+  await page.getByRole("button", { name: "직원 등록" }).click();
+  await page.getByLabel("이름").fill("가상 직원");
+  await page.getByRole("checkbox", { name: "매장 2" }).check();
+  const submit = page.getByRole("button", { name: "등록 후 초대 발급" });
+  await submit.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await submit.click();
+  await expect(page.getByRole("heading", { name: "초대 관리" })).toBeVisible();
+  await page.getByRole("button", { name: "초대 링크 발급" }).click();
+  await expect(page.getByRole("button", { name: "초대 링크 복사" })).toBeVisible();
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[0]).toBe(keys[1]);
+  expect(issued).toBe(2);
+});

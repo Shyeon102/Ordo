@@ -5,10 +5,11 @@ import { Link, Outlet, Route, Routes, useLocation, useNavigate } from "react-rou
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { type Message } from "@ordo/i18n";
-import { RedeemInviteSchema, ResetConfirmSchema } from "@ordo/contracts/dto";
+import { successSchema } from "@ordo/contracts";
+import { AckSchema, RedeemInviteSchema, ResetConfirmSchema } from "@ordo/contracts/dto";
 import { Button, buttonVariants } from "./ui/button";
 import { Field } from "./ui/input";
-import { ApiFailure, currentUser, health, redeem, request } from "./lib/api";
+import { ApiFailure, currentUser, health, redeem, request, read } from "./lib/api";
 
 const notices = {
   help: ["help", "helpHint"],
@@ -136,7 +137,10 @@ function AuthForm({ mode, token = "" }: { mode: Mode; token?: string }) {
     setError(undefined);
     try {
       if (login) {
-        await request("/api/auth/sign-in/username", { username, password });
+        await read(
+          await request("/api/auth/sign-in/username", { username, password }),
+          successSchema(AckSchema),
+        );
         void navigate("/account", { replace: true });
       } else {
         const input = invite

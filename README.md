@@ -22,7 +22,7 @@ python3 docs/api/validate_contract.py
 
 마지막 검사에는 Python 패키지 jsonschema가 필요하다. 별도 가상환경에서 4.26.0을 사용했다. 루트 `pnpm test`는 전체 빌드 후 API·계약·로컬 D1·웹 단위 테스트를 실행한다. Cloudflare 로그인이나 운영 환경 변수는 필요하지 않다.
 
-웹은 루트에서 `pnpm dev`로 실행한다. [인증 화면과 테마 설정, 브라우저 테스트](apps/web/README.md)를 참고한다.
+화면만 볼 때는 루트에서 `pnpm dev`를 실행한다. 로컬 D1에서 가상 관리자 로그인과 직원 초대까지 확인하려면 대화형 터미널에서 `pnpm dev:local`을 실행한다. [인증 화면과 테마 설정, 브라우저 테스트](apps/web/README.md)를 참고한다.
 
 ## 읽는 순서
 

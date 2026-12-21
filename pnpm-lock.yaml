@@ -326,6 +326,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261209.1
         version: 5.20261209.1
+      miniflare:
+        specifier: 5.20261208.1
+        version: 5.20261208.1(@types/node@26.6.12)
       prettier:
         specifier: 3.6.2
         version: 3.6.2
