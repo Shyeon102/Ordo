@@ -32,7 +32,12 @@ async function signIn(input = credentials) {
 
 beforeEach(async () => {
   await migrate();
-  app = createIdentityApi({ db, origin, secret: crypto.randomUUID() + crypto.randomUUID() });
+  app = createIdentityApi({
+    db,
+    origin,
+    invitationTtlMs: 60000,
+    secret: crypto.randomUUID() + crypto.randomUUID(),
+  });
   await db.batch([
     stmt("INSERT INTO organizations VALUES('o','Demo','ACTIVE',0,0)"),
     stmt(
@@ -127,4 +132,100 @@ it("keeps all-store visibility inside the owner's organization", async () => {
   const cookie = await signIn();
   const result = await call("/api/v1/stores", undefined, cookie);
   expect((await result.json()).data.map((s) => s.id)).toEqual(["a", "b", "c"]);
+});
+
+const register = (cookie, key = crypto.randomUUID(), changes = {}) =>
+  call(
+    "/api/v1/employees",
+    {
+      displayName: "Synthetic employee",
+      storeIds: ["a"],
+      contract: { weeklyMinutes: 1200, effectiveFrom: "2026-01-01" },
+      ...changes,
+    },
+    cookie,
+    { "Idempotency-Key": key },
+  );
+const issue = (cookie, userId) => call("/api/v1/users/" + userId + "/invitations", {}, cookie);
+async function invite(cookie, userId) {
+  const result = await issue(cookie, userId);
+  expect(result.status).toBe(201);
+  const link = new URL((await result.json()).data.url);
+  expect(link.origin + link.pathname).toBe(origin + "/invite");
+  expect(link.search).toBe("");
+  return new URLSearchParams(link.hash.slice(1)).get("token");
+}
+const newUser = { username: "new_staff", password: crypto.randomUUID() };
+const redeem = (token, username = newUser.username) =>
+  call("/api/v1/invitations/redeem", { ...newUser, username, token });
+
+it("registers once, rotates the invitation and activates a new employee", async () => {
+  const cookie = await signIn();
+  const key = crypto.randomUUID();
+  const saved = await register(cookie, key);
+  expect(saved.status).toBe(201);
+  const { data } = await saved.json();
+  expect((await (await register(cookie, key)).json()).data).toEqual(data);
+  expect((await register(cookie, key, { displayName: "Changed" })).status).toBe(409);
+  expect(await scalar("SELECT COUNT(*) FROM contract_hours")).toBe(1);
+  const first = await invite(cookie, data.userId);
+  const token = await invite(cookie, data.userId);
+  expect((await redeem(first)).status).toBe(401);
+  expect((await (await redeem(token, "DEMO")).json()).error.code).toBe("USERNAME_CONFLICT");
+  expect(await scalar("SELECT COUNT(*) FROM invitation WHERE usedAt IS NOT NULL")).toBe(0);
+  expect((await redeem(token)).status).toBe(200);
+  expect((await redeem(token)).status).toBe(401);
+  expect((await issue(cookie, data.userId)).status).toBe(404);
+  const employee = await signIn(newUser);
+  const me = await call("/api/v1/me", undefined, employee);
+  expect((await me.json()).data).toMatchObject({
+    employeeId: data.id,
+    adminId: null,
+    employeeStoreIds: ["a"],
+    permissions: [],
+  });
+  expect((await register(employee)).status).toBe(403);
+  expect(await scalar("SELECT COUNT(*) FROM audit_logs WHERE entity_id=?", data.userId)).toBe(4);
+  expect(await scalar("SELECT COUNT(*) FROM idempotency_keys WHERE instr(response_json,?)>0", token)).toBe(0);
+});
+
+it("denies borrowed scope on create, reissue and replay", async () => {
+  const cookie = await signIn(),
+    key = crypto.randomUUID();
+  expect((await register(cookie, key, { storeIds: ["a", "b"] })).status).toBe(404);
+  expect(await scalar("SELECT COUNT(*) FROM employee_profiles")).toBe(1);
+  const { data } = await (await register(cookie, key)).json();
+  await run("INSERT INTO employee_store_assignments VALUES('o',?,'b','ACTIVE','u',0,0)", data.id);
+  expect((await issue(cookie, data.userId)).status).toBe(404);
+  await run("DELETE FROM admin_store_assignments");
+  expect((await register(cookie, key)).status).toBe(404);
+  expect(await scalar("SELECT COUNT(*) FROM invitation")).toBe(0);
+});
+
+it("rejects expired links, injection of roles and missing expiry policy", async () => {
+  const cookie = await signIn();
+  const { data } = await (await register(cookie)).json();
+  const token = await invite(cookie, data.userId);
+  await run("UPDATE invitation SET expiresAt=1");
+  expect((await redeem(token)).status).toBe(401);
+  expect((await call("/api/v1/invitations/redeem", { ...newUser, token, role: "admin" })).status).toBe(422);
+  app = createIdentityApi({ db, origin, secret: crypto.randomUUID() + crypto.randomUUID() });
+  const second = await signIn();
+  expect((await (await issue(second, data.userId)).json()).error.code).toBe("POLICY_UNRESOLVED");
+});
+it("limits token submissions before password work", async () => {
+  for (let i = 0; i < 8; i++) expect((await redeem(crypto.randomUUID())).status).toBe(401);
+  expect((await redeem(crypto.randomUUID())).status).toBe(429);
+});
+it("serializes concurrent employee registration and token consumption", async () => {
+  const cookie = await signIn(),
+    key = crypto.randomUUID();
+  const results = await Promise.all([register(cookie, key), register(cookie, key)]);
+  expect(results.map((r) => r.status)).toEqual([201, 201]);
+  const { data } = await results[0].json();
+  expect((await results[1].json()).data.id).toBe(data.id);
+  const token = await invite(cookie, data.userId);
+  const claims = await Promise.all([redeem(token), redeem(token)]);
+  expect(claims.map((r) => r.status).sort()).toEqual([200, 401]);
+  expect(await scalar("SELECT COUNT(*) FROM account")).toBe(2);
 });
