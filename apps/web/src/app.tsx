@@ -1,8 +1,10 @@
+import { Header, Status } from "./ui/header";
+import { Workspace } from "./ui/workspace";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { languages, type Language, type Message } from "@ordo/i18n";
+import { type Message } from "@ordo/i18n";
 import { RedeemInviteSchema, ResetConfirmSchema } from "@ordo/contracts/dto";
 import { Button, buttonVariants } from "./ui/button";
 import { Field } from "./ui/input";
@@ -25,29 +27,14 @@ const notices = {
 type NoticeName = keyof typeof notices;
 type Mode = "login" | "invite" | "reset";
 
-function Header() {
-  const { t, i18n } = useTranslation();
+function AuthLayout({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="topbar">
-      <span className="text-[23px] leading-none font-bold md:text-[28px]">ordo.</span>
-      <label className={buttonVariants({ variant: "secondary", className: "relative" })}>
-        <span aria-hidden="true">
-          {languages[i18n.language as Language]} <span className="text-[9px] align-middle">▾</span>
-        </span>
-        <select
-          aria-label={t("language")}
-          className="absolute inset-0 size-full opacity-0"
-          value={i18n.language}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-        >
-          {Object.entries(languages).map(([code, label]) => (
-            <option key={code} value={code} lang={code}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-    </header>
+    <div className="shell">
+      <Header />
+      <main className="stack mx-auto w-full max-w-[460px] px-5 py-[18px] md:pt-[clamp(48px,12vh,140px)]">
+        {children ?? <Outlet />}
+      </main>
+    </div>
   );
 }
 
@@ -70,24 +57,25 @@ function Notice({ name }: { name: NoticeName }) {
 function Account() {
   const { t } = useTranslation();
   const session = useQuery({ queryKey: ["me"], queryFn: ({ signal }) => currentUser(signal) });
-  if (session.isPending) return <p role="status">{t("waiting")}</p>;
+  if (session.isPending)
+    return (
+      <AuthLayout>
+        <p role="status">{t("waiting")}</p>
+      </AuthLayout>
+    );
   if (session.isError) {
     const status = session.error instanceof ApiFailure ? session.error.status : 0;
     return (
-      <Notice
-        name={
-          status === 401 ? "session" : status === 403 ? "denied" : status === 404 ? "unavailable" : "failed"
-        }
-      />
+      <AuthLayout>
+        <Notice
+          name={
+            status === 401 ? "session" : status === 403 ? "denied" : status === 404 ? "unavailable" : "failed"
+          }
+        />
+      </AuthLayout>
     );
   }
-  return (
-    <>
-      <title>{t("account") + " · ordo."}</title>
-      <h1>{t("account")}</h1>
-      <p>{session.data.displayName}</p>
-    </>
-  );
+  return <Workspace key={session.data.userId} me={session.data} />;
 }
 
 // Keep the fragment in component memory only. A second link in the same tab
@@ -221,11 +209,7 @@ function AuthForm({ mode, token = "" }: { mode: Mode; token?: string }) {
       </fieldset>
       {error && (
         <div role="alert" className="panel">
-          {(conflict || error === "wrong") && (
-            <span className="self-start rounded bg-primary px-2 py-1 text-[11px] leading-[18px] font-bold text-primary-foreground">
-              {t(conflict ? "conflict" : "error")}
-            </span>
-          )}
+          {(conflict || error === "wrong") && <Status strong>{t(conflict ? "conflict" : "error")}</Status>}
           <p>{t(conflict ? "choose" : error)}</p>
         </div>
       )}
@@ -245,23 +229,21 @@ function AuthForm({ mode, token = "" }: { mode: Mode; token?: string }) {
 export function App() {
   useQuery({ queryKey: ["health"], queryFn: health, staleTime: 60_000 });
   return (
-    <div className="shell">
-      <Header />
-      <main className="stack mx-auto w-full max-w-[460px] px-5 py-[18px] md:pt-[clamp(48px,12vh,140px)]">
-        <Routes>
-          <Route path="/" element={<AuthForm mode="login" />} />
-          <Route path="/login" element={<AuthForm mode="login" />} />
-          <Route path="/forgot-password" element={<Notice name="help" />} />
-          <Route path="/invite" element={<LinkForm key="invite" mode="invite" />} />
-          <Route path="/reset-password" element={<LinkForm key="reset" mode="reset" />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/session-expired" element={<Notice name="session" />} />
-          <Route path="/forbidden" element={<Notice name="denied" />} />
-          <Route path="/invite/expired" element={<Notice name="expired" />} />
-          <Route path="/invite/used" element={<Notice name="used" />} />
-          <Route path="*" element={<Notice name="missing" />} />
-        </Routes>
-      </main>
-    </div>
+    <Routes>
+      <Route path="/account/:mode?/:section?" element={<Account />} />
+      <Route element={<AuthLayout />}>
+        <Route path="/" element={<AuthForm mode="login" />} />
+        <Route path="/login" element={<AuthForm mode="login" />} />
+        <Route path="/forgot-password" element={<Notice name="help" />} />
+        <Route path="/invite" element={<LinkForm key="invite" mode="invite" />} />
+        <Route path="/reset-password" element={<LinkForm key="reset" mode="reset" />} />
+
+        <Route path="/session-expired" element={<Notice name="session" />} />
+        <Route path="/forbidden" element={<Notice name="denied" />} />
+        <Route path="/invite/expired" element={<Notice name="expired" />} />
+        <Route path="/invite/used" element={<Notice name="used" />} />
+        <Route path="*" element={<Notice name="missing" />} />
+      </Route>
+    </Routes>
   );
 }
