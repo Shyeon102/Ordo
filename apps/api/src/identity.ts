@@ -1,75 +1,22 @@
+import { identity } from "./profile.js";
+import { createEmployee, issueInvitation, redeemInvitation } from "./workforce.js";
 import type { D1Database } from "@cloudflare/workers-types";
-import { MeSchema, StoreSchema, type Me } from "@ordo/contracts/dto";
-import { paginatedSchema, paginationQuerySchema } from "@ordo/contracts";
+import { StoreSchema, EmployeeCreateSchema, RedeemInviteSchema } from "@ordo/contracts/dto";
+import { idSchema, paginatedSchema, paginationQuerySchema } from "@ordo/contracts";
 import { createAuthAdapter } from "@ordo/database";
 import { betterAuth } from "better-auth";
 import { admin, username } from "better-auth/plugins";
 import { z } from "zod";
-import { requireAccess, type Actor } from "./access.js";
+import { requireAccess } from "./access.js";
 import type { Context } from "hono";
 import { ApiError, type ApiEnv } from "./errors.js";
 import { createApi } from "./index.js";
 import { validate } from "./validate.js";
 
-export type IdentityConfig = { db: D1Database; origin: string; secret: string };
+export type IdentityConfig = { db: D1Database; origin: string; secret: string; invitationTtlMs?: number };
 
-export async function identity(db: D1Database, { userId, organizationId }: Actor): Promise<Me> {
-  const [accounts, grants, stores] = await db.batch<Record<string, unknown>>([
-    db
-      .prepare(
-        `SELECT u.display_name AS displayName,u.preferred_language AS preferredLanguage,
-      u.is_super_admin AS owner,a.id AS adminId,a.all_stores AS allStores,
-      e.id AS employeeId,n.push_enabled AS pushEnabled
-      FROM users u JOIN organizations o ON o.id=u.organization_id AND o.status='ACTIVE'
-      JOIN user b ON b.id=u.auth_user_id AND b.banned=0
-      LEFT JOIN admin_profiles a ON a.user_id=u.id AND a.status='ACTIVE'
-      LEFT JOIN employee_profiles e ON e.user_id=u.id AND e.employment_status='ACTIVE'
-      LEFT JOIN notification_preferences n ON n.user_id=u.id
-      WHERE u.id=? AND u.organization_id=? AND u.status='ACTIVE'`,
-      )
-      .bind(userId, organizationId),
-    db
-      .prepare(
-        `WITH p AS (SELECT * FROM admin_profiles WHERE user_id=? AND status='ACTIVE')
-      SELECT permission_key FROM p JOIN template_permissions ON template_id=p.permission_template_id
-      UNION SELECT permission_key FROM p JOIN admin_permission_overrides ON admin_id=p.id WHERE effect='ALLOW'
-      EXCEPT SELECT permission_key FROM p JOIN admin_permission_overrides ON admin_id=p.id WHERE effect='DENY'`,
-      )
-      .bind(userId),
-    db
-      .prepare(
-        `SELECT s.id,m.admin_id,e.employee_id FROM stores s
-      LEFT JOIN admin_store_assignments m ON m.store_id=s.id AND m.admin_id=(SELECT id FROM admin_profiles WHERE user_id=? AND status='ACTIVE')
-      LEFT JOIN employee_store_assignments e ON e.store_id=s.id AND e.status='ACTIVE'
-        AND e.employee_id=(SELECT id FROM employee_profiles WHERE user_id=? AND employment_status='ACTIVE')
-      WHERE s.organization_id=? AND s.status='ACTIVE' AND (m.admin_id IS NOT NULL OR e.employee_id IS NOT NULL) ORDER BY s.id`,
-      )
-      .bind(userId, userId, organizationId),
-  ]);
-  const row = accounts.results[0];
-  if (!row) throw new ApiError("AUTH_REQUIRED");
-  const owner = row.owner === 1;
-  return MeSchema.parse({
-    userId,
-    displayName: row.displayName,
-    preferredLanguage: row.preferredLanguage,
-    employeeId: row.employeeId,
-    adminId: row.adminId,
-    isSuperAdmin: owner,
-    permissions: owner
-      ? MeSchema.shape.permissions.element.options
-      : grants.results.map((r) => r.permission_key),
-    adminStoreScope: {
-      allStores: owner || row.allStores === 1,
-      storeIds: stores.results.filter((r) => r.admin_id).map((r) => r.id),
-    },
-    employeeStoreIds: stores.results.filter((r) => r.employee_id).map((r) => r.id),
-    pushEnabled: row.pushEnabled === 1,
-    serverTime: new Date().toISOString(),
-  });
-}
-
-export function createIdentityApi({ db, origin, secret }: IdentityConfig) {
+export function createIdentityApi(config: IdentityConfig) {
+  const { db, origin, secret } = config;
   const url = new URL(origin);
   if (
     url.origin !== origin ||
@@ -171,6 +118,23 @@ export function createIdentityApi({ db, origin, secret }: IdentityConfig) {
         meta: { nextCursor: rows.results.length > limit ? data.at(-1)?.id : null },
       }),
     );
+  });
+  app.post("/api/v1/employees", access, validate("json", EmployeeCreateSchema), async (c) => {
+    const result = await createEmployee(db, c.var.actor, c.req.valid("json"), c.req.raw.headers);
+    return c.json(result.body, result.status);
+  });
+  app.post(
+    "/api/v1/users/:userId/invitations",
+    access,
+    validate("param", z.strictObject({ userId: idSchema })),
+    async (c) => {
+      if (!/^\s*(?:\{\s*\})?\s*$/.test(await c.req.text())) throw new ApiError("BAD_REQUEST");
+      return c.json({ data: await issueInvitation(config, c.var.actor, c.req.valid("param").userId) }, 201);
+    },
+  );
+  app.post("/api/v1/invitations/redeem", validate("json", RedeemInviteSchema), async (c) => {
+    await redeemInvitation(db, c.req.valid("json"), c.req.header("cf-connecting-ip") ?? "local");
+    return c.json({ data: { ok: true } });
   });
   return app;
 }

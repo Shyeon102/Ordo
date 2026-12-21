@@ -1,3 +1,18 @@
+# 2026-12-21 · [API-01B] 직원 등록과 일회용 초대 발급·활성화
+
+## 목적과 범위
+IAM-07/10, ELM-01/02/06, CTR-01, SEC-02. apps/api/src/{identity,profile,workforce}.ts와 docs/api/api-01.md 및 packages/database/test/identity-flow.test.mjs를 변경했다. git log --stat 34adf0c..codex/api-01-invitations에서 확인한다.
+
+- 직원 등록 시 관리자 권한과 모든 매장의 관리 범위를 확인한다. 선택한 계약, 소속, 감사 이력과 중복 방지 응답을 D1 배치로 기록하고 재시도 시 권한을 다시 확인한다. 미입력 계약은 비워 두고 색상 생략 시 임시 흑백값을 사용한다.
+- 초대는 별도 요청으로 발급한다. 관리자 대상은 사업주로 제한한다. 재발급 시 이전 링크를 폐기한다. 링크 비밀은 해시만 저장하고 URL 조각으로 전달한다. OD-11 기간 설정이 없으면 발급하지 않는다.
+- 활성화 시 PoC의 요청 제한과 DB-01의 원자적 계정 생성 루틴을 사용한다. 동시에 사용하거나 아이디가 중복되면 중간 결과가 남지 않는다.
+
+## 검증 및 후속 작업
+pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 135/135 통과(계약 7, API 83, 로컬 D1 40, 웹 5). 본문 없는 발급 요청 처리 보완 후 API 빌드와 identity-flow 9/9 재통과. 동시 등록·활성화, 재사용과 만료, 권한 범위, 요청 제한과 신규 로그인까지 확인했다. 기존 테스트 풀 경고가 있다. 원격·운영·현장 검증은 하지 않았다. 다음 단계는 웹 등록 화면과 실제 브라우저 세션이다.
+
+## 의존성과 병합 순서
+선행 PR #11의 codex/api-01-session에서 분기했다. #11 병합 후 main과 차이를 다시 확인하고 사용자가 직접 병합한다. 이번 변경은 codex/api-01-invitations에 있다.
+
 # 2026-12-21 · [API-01A] Better Auth 세션과 매장 범위 조회 연결
 
 ## 목적과 범위
