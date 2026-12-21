@@ -1,4 +1,3 @@
-// Copy into the temporary DB-01 package as test/api-db.test.mjs.
 // Only the local workerd test pool supplies these bindings.
 import { expect, it } from "vitest";
 import { betterAuth } from "better-auth";

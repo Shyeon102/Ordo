@@ -1,0 +1,29 @@
+{
+  "name": "@ordo/database",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./seed": "./dist/seed.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "parity": "python3 scripts/parity.py && python3 scripts/schema.py --check"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.30",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "uuid": "13.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "0.23.0",
+    "@cloudflare/workers-types": "5.20261209.1",
+    "prettier": "3.6.2",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
+    "wrangler": "4.173.1"
+  }
+}
