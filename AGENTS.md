@@ -34,7 +34,7 @@
 ## v0.4.1 개발 기준선
 - 작업 시작 시 docs/development/foundation.md, docs/design/MVP_REVISION.md, docs/api/api-00.md 및 PROGRESS.md 확인. 공용 루트와 잠금 파일은 통합 담당자가 조정한다.
 - 루트에서 pnpm install --frozen-lockfile, pnpm typecheck, pnpm test, pnpm build 실행. 계약 변경 시 python3 docs/api/validate_contract.py (jsonschema 필요), DB 참조 검증은 python3 docs/database/tests/test_reference_schema.py 실행.
-- DB-01은 별도 브랜치다. 원격 검증 및 조율 후 통합한다. 원본 워크트리의 미커밋 API-00 사본과 이 브랜치를 중복 적용하지 않는다.
+- DB-01은 packages/database에 통합했다. 루트 pnpm test가 전체 빌드 후 로컬 D1 통합 테스트를 실행한다. DB 변경 시 pnpm --filter @ordo/database parity로 SQL과 Drizzle 매핑을 대조한다. 원격 테스트는 별도 승인이 필요하다. 원본 워크트리의 미커밋 API-00 사본과 이 브랜치를 중복 적용하지 않는다.
 
 ## Git 및 PR 작업 방식
 - 각 작업 또는 스텝은 별도 codex/ 브랜치에서 진행하고 검증 후 커밋, push, Draft PR 생성까지 수행한다. 사용자가 검토하고 직접 병합한다.

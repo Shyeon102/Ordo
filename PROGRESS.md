@@ -1,3 +1,11 @@
+# 2026-12-21 · DB-01 패키지 통합
+
+- IAM-07/10, ELM-02, SEC-02, DAT-01, ATT-04, MNT-01. 선행 PR #7의 ff64535 기준. 변경 커밋과 파일은 `git log --stat ff64535..codex/db-01-integration`으로 확인한다.
+- 검증한 bb733d0의 packages/database 전체를 가져왔다. 기존 SQL 4개와 소스는 원본과 동일하다. docs/database/tests/api-db.local.mjs는 packages/database/test/api-db.test.mjs로 옮겼다. 루트 package.json, pnpm-workspace.yaml, pnpm-lock.yaml, .gitignore를 통합했다. YAML 대조 결과 잠금 데이터는 두 버전의 합집합과 같았다.
+- README.md, AGENTS.md, docs/development/{foundation,roadmap}.md, docs/database/tests/local-integration.md, PROGRESS.md를 갱신했다. [ADR 0004](docs/adr/0004-db-01-identity-and-history.md)와 [원본 검증 기록](docs/database/db-01-history.md)을 보존했다.
+- pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 121/121(계약 7, API 83, 로컬 D1 31), pnpm --filter @ordo/database parity(54개 테이블, 34개 인덱스, 124개 트리거), Python SQLite 14/14 및 API 계약 검증 통과. 인덱스에서 추출한 깨끗한 사본에서도 고정 설치와 전체 테스트·타입·스키마 검증을 재현했다.
+- 기존 Cloudflare 테스트 풀의 지원 종료 경고가 있다. [원격 검증](docs/database/tests/remote-d1-2026-12-16.md)은 기존 결과를 사용했다. 운영 DB 이관, 실제 브라우저 인증, 매장 및 지속 부하 검증은 남아 있다. 다음은 WEB-00이며 API-01에서 업무 라우트에 인증과 DB를 연결한다.
+
 # 2026-12-16 · DB-01 원격 테스트 전용 검증
 
 - DAT-01, ATT-04, SCH-05/06, MCL-01~03, PERF-02. DB-01 bb733d0 기준. 변경 파일은 PROGRESS.md와 [D1 실행 기록](docs/database/tests/remote-d1-2026-12-16.md)이다. 커밋 목록은 `git log --oneline e9f8fd8..codex/db-01-disposable-test`로 확인한다.
