@@ -55,3 +55,8 @@ ID / 상태 / 날짜 / 변경 전후 / 선택 이유 / 원본 Figma node 링크 
 ## 2026-12-14 · R1
 
 사용자가 확정한 [MVP 범위 변경](MVP_REVISION.md)은 DD-08과 OD-11의 일부를 갱신한다. DD-19의 확인된 값은 DESIGN_SYSTEM의 R1 절에 기록했다. 새 화면은 동일 페이지의 R1 영역에서 검토한다. 기존 프레임과 v0.3 프로토타입은 보존했다.
+
+## 2026-12-21 · WEB-00
+
+- DD-19 사용자 결정. 최종 색상 확정 전에는 R1 흑백을 사용한다. 주조색과 보조색 및 각각의 글자색은 apps/web/src/theme.css의 전역 변수로 관리한다. 직원별 배정 색상은 별도 데이터로 유지한다.
+- IAM-07/08, ELM-02, I18N-01. [로그인](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-4472)과 [초대](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-4511)에서 확인한 390px 레이아웃을 따른다. 태블릿과 데스크톱은 폼 최대 폭 420px, 중앙 정렬을 제안한다. 실제 초대 대상 표시는 서버가 확인할 수 있는 정보가 있을 때만 제공한다.

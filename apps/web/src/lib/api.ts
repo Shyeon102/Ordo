@@ -1,0 +1,61 @@
+import { healthResponseSchema, parseApiError, successSchema, type ErrorCode } from "@ordo/contracts";
+import { AckSchema, MeSchema } from "@ordo/contracts/dto";
+import type { z } from "zod";
+
+export class ApiFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly code?: ErrorCode,
+    readonly requestId?: string,
+  ) {
+    super(code ?? "Request failed");
+  }
+}
+
+type Endpoint =
+  | "/api/auth/sign-in/username"
+  | "/api/v1/health"
+  | "/api/v1/me"
+  | "/api/v1/invitations/redeem"
+  | "/api/v1/password-resets/confirm";
+
+export async function request(path: Endpoint, body?: unknown, signal?: AbortSignal) {
+  const response = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    mode: "same-origin",
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+  });
+  if (!response.ok) {
+    const error = parseApiError(response.status, await response.json().catch(() => null));
+    throw new ApiFailure(response.status, error?.code, error?.requestId);
+  }
+  return response;
+}
+
+export async function read<T>(response: Response, schema: z.ZodType<T>) {
+  const result = schema.safeParse(await response.json().catch(() => null));
+  if (!result.success) throw new ApiFailure(response.status);
+  return result.data;
+}
+
+export async function health() {
+  const response = await request("/api/v1/health");
+  return read(response, healthResponseSchema);
+}
+
+export async function currentUser(signal?: AbortSignal) {
+  return (await read(await request("/api/v1/me", undefined, signal), successSchema(MeSchema))).data;
+}
+
+export async function redeem(
+  mode: "invite" | "reset",
+  body: { token: string; password: string; username?: string },
+) {
+  const endpoint = mode === "invite" ? "/api/v1/invitations/redeem" : "/api/v1/password-resets/confirm";
+  await read(await request(endpoint, body), successSchema(AckSchema));
+}
