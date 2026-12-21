@@ -1,5 +1,11 @@
-import { healthResponseSchema, parseApiError, successSchema, type ErrorCode } from "@ordo/contracts";
-import { AckSchema, MeSchema } from "@ordo/contracts/dto";
+import {
+  healthResponseSchema,
+  paginatedSchema,
+  parseApiError,
+  successSchema,
+  type ErrorCode,
+} from "@ordo/contracts";
+import { AckSchema, MeSchema, StoreSchema, type Store } from "@ordo/contracts/dto";
 import type { z } from "zod";
 
 export class ApiFailure extends Error {
@@ -15,6 +21,7 @@ export class ApiFailure extends Error {
 type Endpoint =
   | "/api/auth/sign-in/username"
   | "/api/v1/health"
+  | `/api/v1/stores${string}`
   | "/api/v1/me"
   | "/api/v1/invitations/redeem"
   | "/api/v1/password-resets/confirm";
@@ -58,4 +65,20 @@ export async function redeem(
 ) {
   const endpoint = mode === "invite" ? "/api/v1/invitations/redeem" : "/api/v1/password-resets/confirm";
   await read(await request(endpoint, body), successSchema(AckSchema));
+}
+
+export async function listStores(signal: AbortSignal) {
+  const result: Store[] = [];
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const suffix: string = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+    const response = await request(`/api/v1/stores${suffix}`, undefined, signal);
+    const page = await read(response, paginatedSchema(StoreSchema));
+    result.push(...page.data);
+    cursor = page.meta.nextCursor;
+    if (cursor && seen.has(cursor)) throw new ApiFailure(200);
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return result;
 }

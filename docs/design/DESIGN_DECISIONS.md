@@ -60,3 +60,8 @@ ID / 상태 / 날짜 / 변경 전후 / 선택 이유 / 원본 Figma node 링크 
 
 - DD-19 사용자 결정. 최종 색상 확정 전에는 R1 흑백을 사용한다. 주조색과 보조색 및 각각의 글자색은 apps/web/src/theme.css의 전역 변수로 관리한다. 직원별 배정 색상은 별도 데이터로 유지한다.
 - IAM-07/08, ELM-02, I18N-01. [로그인](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-4472)과 [초대](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-4511)에서 확인한 390px 레이아웃을 따른다. 태블릿과 데스크톱은 폼 최대 폭 420px, 중앙 정렬을 제안한다. 실제 초대 대상 표시는 서버가 확인할 수 있는 정보가 있을 때만 제공한다.
+
+## 2026-12-21 · UI-00
+
+- [EMP-01](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-4626), [ADM-01 모바일](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-5896), [ADM-01 데스크톱](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-5979)을 브라우저에서 확인했다. 390×810 하단 탭과 1240×785의 184px 사이드바를 따른다. 선택 상태는 전역 --selected와 굵은 글자, aria-current로 구분한다.
+- 구현 제안으로 관리자 화면은 48rem에서 사이드바로 전환한다. 좁은 화면은 근태 마감, 매장 설정과 모드 전환을 본문에 배치한다. 모드 선택 전에는 매장 대신 언어 선택을 표시한다. 업무 데이터가 없을 때는 예시 인원·일정과 성공 상태를 표시하지 않는다.
