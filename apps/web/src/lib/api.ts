@@ -37,9 +37,15 @@ type Endpoint =
   | "/api/v1/invitations/redeem"
   | "/api/v1/password-resets/confirm";
 
-export async function request(path: Endpoint, body?: unknown, signal?: AbortSignal, key?: string) {
+export async function request(
+  path: Endpoint,
+  body?: unknown,
+  signal?: AbortSignal,
+  key?: string,
+  write?: { method: "PUT" | "DELETE"; etag: string },
+) {
   const response = await fetch(path, {
-    method: body === undefined ? "GET" : "POST",
+    method: write?.method ?? (body === undefined ? "GET" : "POST"),
     mode: "same-origin",
     credentials: "same-origin",
     cache: "no-store",
@@ -47,7 +53,11 @@ export async function request(path: Endpoint, body?: unknown, signal?: AbortSign
     headers:
       body === undefined
         ? {}
-        : { "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}) },
+        : {
+            "Content-Type": "application/json",
+            ...(write ? { "If-Match": write.etag } : {}),
+            ...(key ? { "Idempotency-Key": key } : {}),
+          },
     body: JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
   });
