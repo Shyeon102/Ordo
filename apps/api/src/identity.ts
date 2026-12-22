@@ -1,3 +1,4 @@
+import { registerAvailability } from "./availability.js";
 import { identity } from "./profile.js";
 import { listEmployees, createEmployee, issueInvitation, redeemInvitation } from "./workforce.js";
 import type { D1Database } from "@cloudflare/workers-types";
@@ -148,5 +149,6 @@ export function createIdentityApi(config: IdentityConfig) {
     await redeemInvitation(db, c.req.valid("json"), c.req.header("cf-connecting-ip") ?? "local");
     return c.json({ data: { ok: true } });
   });
+  registerAvailability(app, access, db);
   return app;
 }
