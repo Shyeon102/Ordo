@@ -40,4 +40,4 @@ API-00의 Origin·요청 크기·인증 어댑터·ETag·멱등 재실행·도�
 
 ## 2026-12-22 · 한 매장 네트워크 비교 기록
 
-ORG-03, ATT-01, OD-05. docs/results/poc-status.md와 PROGRESS.md에 사용자 관찰을 기록했다. Wi-Fi 재접속·다른 사용자 주소 일치, 4G 주소 차이를 확인했다. 문서 변경만 수행했다. git diff --check 통과. 앱 테스트와 원격 요청은 실행하지 않았다. 다음은 손님망, 다른 날짜와 매장 간 비교 및 서버 검증이다. 커밋은 git log --oneline 3ece9d3..codex/store-wifi-check 참조.
+ORG-03, ATT-01, OD-05. docs/results/poc-status.md와 PROGRESS.md에 사용자 관찰을 기록했다. Wi-Fi 재접속·다른 사용자 주소 일치, 4G 주소 차이를 확인했다. 문서 변경만 수행했다. git diff --check 통과. 앱 테스트와 원격 요청은 실행하지 않았다. 이 매장은 별도 손님용 Wi-Fi가 없어 손님망 비교는 해당 없다. 다음은 다른 날짜와 매장 간 비교 및 서버 검증이다. 커밋은 git log --oneline 3ece9d3..codex/store-wifi-check 참조.
