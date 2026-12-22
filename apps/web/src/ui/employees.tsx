@@ -1,3 +1,4 @@
+import { Availability } from "./availability";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -54,6 +55,7 @@ function feedback(error: unknown): Message {
 export function Employees({ me, visible, current, heading }: Props) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
+  const [target, setTarget] = useState<Employee>();
   const [creating, setCreating] = useState(false);
   const [employee, setEmployee] = useState<Employee>();
   const [link, setLink] = useState<LinkIssued>();
@@ -74,6 +76,16 @@ export function Employees({ me, visible, current, heading }: Props) {
   if (error === "session" || (query.error instanceof ApiFailure && query.error.status === 401))
     return <Navigate replace to="/session-expired" />;
 
+  if (target && me.permissions.includes("availability.read"))
+    return (
+      <>
+        <h1>{t("avTitle")}</h1>
+        <Button className="self-start" variant="secondary" onClick={() => setTarget(undefined)}>
+          ← {t("directory")}
+        </Button>
+        <Availability me={me} id={target.id} name={target.displayName} />
+      </>
+    );
   function reset() {
     setCreating(false);
     setEmployee(undefined);
@@ -290,6 +302,11 @@ export function Employees({ me, visible, current, heading }: Props) {
               {rows.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <strong className="text-sm">{row.displayName}</strong>
+                  {me.permissions.includes("availability.read") && (
+                    <Button variant="secondary" onClick={() => setTarget(row)}>
+                      {t("avTitle")}
+                    </Button>
+                  )}
                   {row.accountStatus === "INVITED" && canInvite ? (
                     <Button variant="secondary" onClick={() => setEmployee(row)}>
                       {t("invitations")}
