@@ -1,4 +1,5 @@
-import { Availability } from "./availability";
+import { EmployeeSchedule } from "./employee-schedule";
+import { AdminSchedule } from "./admin-schedule";
 import { Employees, Logout } from "./employees";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
@@ -20,7 +21,7 @@ type Item = {
 };
 const employee: Item[] = [
   { id: "home", label: "home", title: "today" },
-  { id: "schedule", label: "schedule", title: "avTitle" },
+  { id: "schedule", label: "schedule" },
   { id: "history", label: "history" },
   { id: "profile", label: "profile" },
 ];
@@ -122,8 +123,12 @@ function Shell({
       : me.employeeStoreIds.includes(s.id),
   );
   const options = visible.map((s) => ({ value: s.id, label: s.name }));
-  if (options.length > 1) options.unshift({ value: "", label: t(manager ? "allStores" : "myStores") });
-  const current = visible.find((s) => s.id === selected) ?? (visible.length === 1 ? visible[0] : undefined);
+  const editingSchedule = manager && active.id === "schedule";
+  if (options.length > 1 && !editingSchedule)
+    options.unshift({ value: "", label: t(manager ? "allStores" : "myStores") });
+  const current =
+    visible.find((s) => s.id === selected) ??
+    (visible.length === 1 || editingSchedule ? visible[0] : undefined);
   const title = t(active.title ?? active.label);
   const date = new Intl.DateTimeFormat(i18n.language, {
     timeZone: "Europe/Paris",
@@ -183,7 +188,7 @@ function Shell({
         <Header>{picker || <LanguagePicker />}</Header>
       </div>
       <main>
-        {active.id !== "employees" && heading}
+        {active.id !== "employees" && active.id !== "schedule" && heading}
         {canList &&
           (stores.isError ? (
             <div role="alert" className="panel">
@@ -195,7 +200,23 @@ function Shell({
           ) : stores.isPending || !visible.length ? (
             <p role="status">{t(stores.isPending ? "waiting" : "noStores")}</p>
           ) : null)}
-        {active.id === "employees" ? (
+        {active.id === "schedule" ? (
+          manager ? (
+            <AdminSchedule
+              key={current?.id}
+              me={me}
+              store={current}
+              actions={
+                <div className="desktop-actions">
+                  {picker}
+                  {switcher}
+                </div>
+              }
+            />
+          ) : (
+            <EmployeeSchedule me={me} visible={visible} current={current} select={setSelected} />
+          )
+        ) : active.id === "employees" ? (
           <Employees {...{ me, visible, current, heading }} />
         ) : (
           <SectionContent {...{ active, me, switcher, visible, current }} />
@@ -229,7 +250,7 @@ function SectionContent({
   current?: Store;
 }) {
   const { t } = useTranslation();
-  if (active.title === "avTitle" && me.employeeId) return <Availability me={me} id={me.employeeId} />;
+
   return active.id === "home" ? (
     <>
       <section className="panel">

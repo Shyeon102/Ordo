@@ -33,6 +33,7 @@ type Endpoint =
   | "/api/auth/sign-out"
   | `/api/v1/employees${string}`
   | `/api/v1/users/${string}/invitations`
+  | `/api/v1/me/schedule?${string}`
   | "/api/v1/me"
   | "/api/v1/invitations/redeem"
   | "/api/v1/password-resets/confirm";
@@ -42,7 +43,7 @@ export async function request(
   body?: unknown,
   signal?: AbortSignal,
   key?: string,
-  write?: { method: "PUT" | "DELETE"; etag: string },
+  write?: { method: "PUT" | "DELETE" | "POST"; etag: string },
 ) {
   const response = await fetch(path, {
     method: write?.method ?? (body === undefined ? "GET" : "POST"),
@@ -50,14 +51,11 @@ export async function request(
     credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
-    headers:
-      body === undefined
-        ? {}
-        : {
-            "Content-Type": "application/json",
-            ...(write ? { "If-Match": write.etag } : {}),
-            ...(key ? { "Idempotency-Key": key } : {}),
-          },
+    headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(write ? { "If-Match": write.etag } : {}),
+      ...(key ? { "Idempotency-Key": key } : {}),
+    },
     body: JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
   });

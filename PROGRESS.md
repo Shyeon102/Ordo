@@ -1,3 +1,27 @@
+# 2026-12-27 · [API-02D] 관리자 스케줄 편집·게시와 직원 공개 일정 웹 연결
+
+## 목적과 범위
+SCH-01·02·03·05·06·07, EMP-08~10, ADM-14~17·20·21의 일정 작성, 검토, 게시와 직원 조회 흐름을 API-02C에 연결했다. 데이터는 세션의 매장 범위와 권한으로 제한된다. 서버 계약, 마이그레이션, 공용 의존성 변경은 없다.
+
+## 변경 내용
+- apps/web/src/ui/workspace.tsx, admin-schedule.tsx, schedule-controls.tsx에서 관리자 매장 선택, 주간 이동, 월간 날짜 선택, 직원별 시간표와 미게시 건수를 표시한다. 데스크톱은 인접 이틀, 좁은 화면은 선택한 하루를 표시한다. 짧거나 겹쳐 보이는 근무는 목록으로 표시한다.
+- shift-editor.tsx, publication.tsx에서 직원과 시간 직접 입력, 익일 종료, 관리자 전용 메모, 임시저장, 수정·취소, 날짜 범위별 공개본과 변경안 비교를 제공한다. 범위 변경 시 검사 결과를 버린다. 412 이후 다시 읽고 검사해야 게시할 수 있다. 응답을 받지 못한 게시 요청은 같은 키로 재시도한다.
+- employee-schedule.tsx에서 개인 주간표, 매장별 날짜 이동과 스와이프, 공개 근무 상세 및 기존 가능 일정 진입을 지원한다. 템플릿 분류가 없는 공개 응답은 시작 시각순으로 표시한다. 직원 색상은 데이터에 따라 적용하고 나머지는 기존 전역 색상 토큰을 사용한다.
+- apps/web/src/lib/api.ts, schedule.ts에서 조건부 POST와 본문 없는 DELETE, 범위 ETag 일치 확인, 페이지 수집, Europe/Paris 변환을 처리한다. 중복·누락되는 현지 시각은 새로 입력할 수 없다. packages/i18n/src/ko.ts, en.ts, fr.ts와 PROGRESS.md를 갱신했다.
+
+## 검증
+pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 통과. 계약 7, API 83, 로컬 D1 54, 웹 8로 총 152개다. ORDO_CHROME_CHANNEL=chrome pnpm test:web 22개 통과. Cloudflare 테스트 풀 이름 변경 경고가 있다.
+
+- apps/web/src/lib/schedule.test.ts에서 연도 경계, 윤년, 서머타임 전환, 자정 및 다른 버전의 페이지 혼합 거부를 확인했다.
+- apps/web/test/onboarding.spec.mjs에서 가상 관리자와 직원의 독립 세션으로 초안 비공개, 범위 변경 후 재검사, 게시·개인/매장 조회, 수정과 취소 재게시를 확인했다.
+- apps/web/test/navigation.spec.ts에서 모의 412 이후 강제 재검사, 통신 장애 시 키 재사용, 읽기 전용 권한과 프랑스어 320·768·1240px 가로 넘침을 확인했다.
+
+## 미검증과 다음 작업
+Figma ADM-14·15와 EMP-08·09 원본을 확인했다. 게시 검토 원본은 Figma 호출 제한으로 직접 대조하지 못해 저장소 화면 명세와 API를 따랐다. 실기기 Safari, 실제 알림, 원격 D1, 실매장 검증은 제외했다. 다음은 시간·고정 스케줄 템플릿 API 및 일괄 적용, 과거 게시 목록 화면이다. 현재는 근무 구간별로 직접 저장한다.
+
+## 의존성과 병합 순서
+PR #17의 codex/api-02-schedule 0d3a57b에서 분기했다. git log --stat 0d3a57b..codex/api-02-schedule-web으로 커밋을 확인한다. #17 병합 후 이 PR의 대상을 main으로 맞추고 변경분을 다시 확인한 뒤 사용자가 병합한다.
+
 # 2026-12-27 · [API-02C] 스케줄 초안과 공개 전 검증 및 재공개
 
 ## 목적과 범위

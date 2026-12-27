@@ -108,12 +108,16 @@ test("French tabs and actions fit 320px and tablet", async ({ page }) => {
   await session(page);
   await page.goto("/");
   await page.getByRole("combobox").selectOption("fr");
+  await page.route("**/api/v1/**/schedule?*", (route) =>
+    route.fulfill({ headers: { etag: '"range"' }, json: { data: [], meta: { nextCursor: null } } }),
+  );
   for (const width of [320, 768, 1240]) {
     await page.setViewportSize({ width, height: 520 });
-    for (const path of ["employee/profile", "admin"]) {
+    for (const path of ["employee/profile", "admin", "employee/schedule", "admin/schedule"]) {
       await page.goto("/account/" + path);
       await expect(page.getByRole("navigation")).toBeVisible();
       await expect(page.locator("select:visible").first()).toBeAttached();
+      if (path.endsWith("schedule")) await expect(page.getByText("Semaine préc.")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       expect(await page.locator("main").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
@@ -223,7 +227,7 @@ test("availability requires explicit review on stale writes and uses Paris dates
       json: { data, meta: { nextCursor: null } },
     });
   });
-  await page.goto("/account/employee/schedule");
+  await page.goto("/account/employee/schedule?view=availability");
   await expect(page.getByLabel("적용 시작일")).toHaveValue("2026-12-08");
   await page.getByText("날짜 예외", { exact: true }).click();
   await page.getByRole("button", { name: "근무 불가" }).click();
@@ -231,4 +235,88 @@ test("availability requires explicit review on stale writes and uses Paris dates
   await page.getByRole("button", { name: "최신 일정 불러오기" }).click();
   await expect(page.locator("main li")).toContainText("종일 가능");
   expect(writes).toBe(1);
+});
+
+test("schedule requires fresh verification after 412 and retries an uncertain publication with the original key", async ({
+  page,
+}) => {
+  await session(page, { permissions: ["schedule.read", "schedule.publish", "store.read"] });
+  const data = Array.from({ length: 6 }, (_, i) => {
+    const d = i < 3 ? "2026-12-08" : "2026-12-09";
+    const employee = i % 3;
+    const start = ["09:30", "10:00", "17:00"][employee];
+    const end = ["14:00", "13:30", "21:30"][employee];
+    return {
+      id: "s" + i,
+      storeId: "2",
+      localDate: d,
+      published: null,
+      draft: {
+        id: "r" + i,
+        employeeId: "e" + employee,
+        employeeName: "직원 0" + (employee + 1),
+        color: ["#b58934", "#439a83", "#8977ad"][employee],
+        startAt: d + "T" + start + ":00Z",
+        endAt: d + "T" + end + ":00Z",
+        kind: "ASSIGNED",
+        shiftTemplateId: null,
+        note: null,
+      },
+    };
+  });
+  let checks = 0;
+  const keys: string[] = [];
+  await page.route("**/stores/2/schedule?*", (r) =>
+    r.fulfill({ headers: { etag: '"range"' }, json: { data, meta: { nextCursor: null } } }),
+  );
+  await page.route("**/schedule/publication-checks", (r) => {
+    checks++;
+    expect(r.request().headers()["if-match"]).toBe('"range"');
+    return r.fulfill({ json: { data: { validationToken: "proof" + checks } } });
+  });
+  await page.route("**/schedule/publications", (r) => {
+    keys.push(r.request().headers()["idempotency-key"]!);
+    expect(r.request().postDataJSON().validationToken).toBe("proof" + checks);
+    if (keys.length === 1) return r.fulfill({ status: 412, json: {} });
+    if (keys.length === 2) return r.abort();
+    return r.fulfill({
+      status: 201,
+      json: {
+        data: {
+          id: "p",
+          storeId: "2",
+          dateFrom: "2026-12-07",
+          dateTo: "2026-12-13",
+          publishedAt: "2026-12-08T11:00:00Z",
+          changedShiftIds: data.map((s) => s.id),
+        },
+      },
+    });
+  });
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await page.setViewportSize({ width: 1240, height: 785 });
+  await page.goto("/account/admin/schedule");
+  await expect(page.getByText("미게시 변경 · 6")).toBeVisible();
+  await expect(page.getByRole("button", { name: "근무 추가" })).toHaveCount(0);
+  await shot(page, "grid");
+  await page.setViewportSize({ width: 320, height: 680 });
+  await click("월간 보기");
+  await expect(page.getByRole("button", { name: "다음 달" })).toBeVisible();
+  expect(await page.locator("main").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await click("주간 스케줄");
+  await click("스케줄 게시");
+  await click("게시 전 검사");
+  await click("게시 확정");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("button", { name: "게시 확정" })).toHaveCount(0);
+  await click("최신 일정 불러오기");
+  await click("게시 전 검사");
+  await click("게시 확정");
+  await expect(page.getByRole("alert")).toContainText("저장 결과");
+  await click("게시 확정");
+  await expect(page.getByText("스케줄을 게시했어요.")).toBeVisible();
+  expect(keys[0]).not.toBe(keys[1]);
+  expect(keys[1]).toBeTruthy();
+  expect(keys[1]).toBe(keys[2]);
+  expect(checks).toBe(2);
 });
