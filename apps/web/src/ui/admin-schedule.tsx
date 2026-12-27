@@ -1,3 +1,4 @@
+import { Templates } from "./templates";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -25,9 +26,11 @@ function Board({ store, me, actions }: Props & { store: Store }) {
   const today = day(me.serverTime);
   const [date, setDate] = useState(today);
   const [monthly, setMonthly] = useState(false);
+  const [templates, setTemplates] = useState<"time" | "fixed">();
+  const manage = me.permissions.includes("schedule.template.manage");
   const [edit, setEdit] = useState<Edit>();
   const [review, setReview] = useState(false);
-  const [notice, setNotice] = useState<"avSaved" | "schDone">();
+  const [notice, setNotice] = useState<"avSaved" | "schDone" | "tplDraft">();
   const range = period(date, monthly);
   const canWrite = me.permissions.includes("schedule.write");
   const canPublish = me.permissions.includes("schedule.publish");
@@ -36,22 +39,38 @@ function Board({ store, me, actions }: Props & { store: Store }) {
     queryFn: ({ signal }) => adminRows(store.id, range, signal),
     retry: false,
     gcTime: 0,
-    enabled: !edit && !review,
+    enabled: !edit && !review && !templates,
   });
   const people = useQuery({
     queryKey: ["schedule-staff", me.userId, store.id],
     queryFn: ({ signal }) => staff(store.id, signal),
-    enabled: canWrite && me.permissions.includes("employee.read"),
+    enabled: (manage || canWrite) && me.permissions.includes("employee.read"),
     retry: false,
     gcTime: 0,
   });
-  function refresh(d: string, msg?: "avSaved" | "schDone") {
+  function refresh(d: string, msg?: "avSaved" | "schDone" | "tplDraft") {
     setEdit(undefined);
     setReview(false);
     setNotice(msg);
     setDate(d);
     if (period(d, monthly).dateFrom === range.dateFrom) void list.refetch();
   }
+  if (templates)
+    return (
+      <Templates
+        store={store}
+        date={date}
+        people={people.data ?? []}
+        manage={manage}
+        write={canWrite}
+        fixed={templates === "fixed"}
+        close={(d) => {
+          setTemplates(undefined);
+          if (d) setMonthly(false);
+          refresh(d ?? date, d ? "tplDraft" : undefined);
+        }}
+      />
+    );
   if (edit)
     return (
       <ShiftEditor
@@ -105,6 +124,12 @@ function Board({ store, me, actions }: Props & { store: Store }) {
           </div>
           <div className="flex flex-wrap justify-between gap-2">
             <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setTemplates("time")}>
+                {t("tplTime")}
+              </Button>
+              <Button variant="secondary" onClick={() => setTemplates("fixed")}>
+                {t("tplFixed")}
+              </Button>
               <Button variant="secondary" onClick={() => setMonthly(!monthly)}>
                 {t(monthly ? "weekly" : "schMonth")}
               </Button>

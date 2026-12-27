@@ -606,3 +606,101 @@ it("commits just one competing publication and reauthorizes before replay", asyn
   await run("DELETE FROM admin_store_assignments WHERE store_id='a'");
   expect((await publish(tag, token, keys[winner])).status).toBe(404);
 });
+
+async function templateFixture() {
+  const ctx = await scheduleFixture();
+  await run("INSERT INTO template_permissions VALUES ('o','t','schedule.template.manage')");
+  const items = [1, 3].map((dayOfWeek) => ({ employeeId: "e", dayOfWeek, startMinute: 1320, endMinute: 60 }));
+  const pattern = { name: "Dinner", items };
+  const created = await ctx.api("a/schedule-templates", pattern, null, crypto.randomUUID());
+  expect(created.status).toBe(201);
+  const path = "a/schedule-templates/" + created.data.id;
+  const apply = (tag, key = crypto.randomUUID(), weekStart = period.dateFrom) =>
+    ctx.api(path + "/apply", { weekStart }, tag, key);
+  return { ...ctx, pattern, path, apply };
+}
+
+it("copies shift times, permits adjustments and rejects new assignments using disabled templates", async () => {
+  const { api, create } = await scheduleFixture();
+  const input = { name: "Night", startMinute: 1320, endMinute: 60, color: null, status: "ACTIVE" };
+  const key = crypto.randomUUID();
+  const save = (value) => api("a/shift-templates", value, null, key);
+  expect((await save(input)).status).toBe(403);
+  await run("INSERT INTO template_permissions VALUES ('o','t','schedule.template.manage')");
+  expect((await save({ ...input, endMinute: 1320 })).status).toBe(422);
+  const saved = await save(input);
+  expect(saved.status).toBe(201);
+  expect(await save(input)).toEqual(saved);
+  const id = saved.data.id;
+  const shift = await create({ ...assignment, shiftTemplateId: id });
+  expect(shift.status).toBe(201);
+  const path = "a/shift-templates/" + id;
+  const { tag } = await api(path);
+  expect(
+    (await api(path, { ...input, status: "INACTIVE", startMinute: 1200 }, tag, null, "PUT")).status,
+  ).toBe(200);
+  expect((await api(path, input, tag, null, "PUT")).status).toBe(412);
+  expect((await api("a/shifts/" + shift.data.id)).data.draft).toEqual(shift.data.draft);
+  expect((await create({ ...assignment, shiftTemplateId: id })).status).toBe(404);
+  expect((await api("b/shift-templates")).status).toBe(404);
+});
+it("applies an overnight pattern once as private drafts and refuses overwrite", async () => {
+  const { api, path, apply, list, pattern } = await templateFixture();
+  const before = await list();
+  expect((await apply(before.tag, crypto.randomUUID(), "2036-12-02")).status).toBe(422);
+  const old = await api(path);
+  expect(old.data.items).toEqual(pattern.items);
+  expect((await api(path, { ...pattern, name: "Late" }, old.tag, null, "PUT")).status).toBe(200);
+  expect((await apply(before.tag)).status).toBe(412);
+  const { tag } = await list(),
+    key = crypto.randomUUID();
+  const saved = await apply(tag, key);
+  expect(saved.status).toBe(200);
+  expect(await apply(tag, key)).toEqual(saved);
+  expect(saved.data.createdShiftIds).toHaveLength(2);
+  expect((await list()).data.map((s) => s.draft.endAt)).toEqual([
+    "2036-12-02T00:00:00.000Z",
+    "2036-12-04T00:00:00.000Z",
+  ]);
+  expect((await api("me/schedule" + weekQuery)).data).toEqual([]);
+  expect((await apply(saved.tag)).error.code).toBe("SHIFT_OVERLAP");
+  expect(await scalar("SELECT count(*) FROM shifts")).toBe(2);
+  await run("DELETE FROM template_permissions WHERE permission_key='schedule.write'");
+  expect((await apply(tag, key)).status).toBe(403);
+});
+it("rejects one unavailable day, revoked membership and late batch failures without partial writes", async () => {
+  const { list, apply } = await templateFixture();
+  const { tag } = await list();
+  await run(
+    "UPDATE availability_overrides SET availability_type='UNAVAILABLE' WHERE local_date='2036-12-04'",
+  );
+  expect((await apply(tag)).error.code).toBe("AVAILABILITY_CONFLICT");
+  await run("UPDATE availability_overrides SET availability_type='AVAILABLE'");
+  await run("UPDATE employee_store_assignments SET status='INACTIVE' WHERE store_id='a'");
+  expect((await apply(tag)).error.code).toBe("MEMBERSHIP_CONFLICT");
+  await run("UPDATE employee_store_assignments SET status='ACTIVE'");
+  await run(
+    "CREATE TRIGGER stop_apply BEFORE INSERT ON audit_logs WHEN NEW.action='applyScheduleTemplate' BEGIN SELECT RAISE(ABORT,'rollback'); END",
+  );
+  expect((await apply(tag)).status).toBe(500);
+  expect((await list()).tag).toBe(tag);
+  for (const table of ["shifts", "shift_revisions"])
+    expect(await scalar("SELECT count(*) FROM " + table)).toBe(0);
+});
+
+it("rejects ambiguous and missing Sunday wall times and overlapping items inside the same pattern", async () => {
+  const { api, path, apply, list, pattern } = await templateFixture();
+  const replace = async (items) =>
+    expect((await api(path, { name: pattern.name, items }, (await api(path)).tag, null, "PUT")).status).toBe(
+      200,
+    );
+  await replace([{ employeeId: "e", dayOfWeek: 7, startMinute: 150, endMinute: 210 }]);
+  for (const weekStart of ["2036-03-24", "2036-10-20"]) {
+    const dateTo = new Date(Date.parse(weekStart) + 6 * 86400000).toISOString().slice(0, 10);
+    const { tag } = await api("a/schedule?" + new URLSearchParams({ dateFrom: weekStart, dateTo }));
+    expect((await apply(tag, crypto.randomUUID(), weekStart)).error.code).toBe("INVALID_LOCAL_TIME");
+  }
+  await replace([pattern.items[0], pattern.items[0]]);
+  expect((await apply((await list()).tag)).error.code).toBe("SHIFT_OVERLAP");
+  expect(await scalar("SELECT COUNT(*) FROM shifts")).toBe(0);
+});

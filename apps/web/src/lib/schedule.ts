@@ -83,12 +83,14 @@ function tag(res: Response) {
   if (!etag) throw new ApiFailure(200);
   return etag;
 }
-async function pages<T>(
+export async function pages<T>(
   path:
     | `${ReturnType<typeof base>}/schedule`
     | `${ReturnType<typeof base>}/published-schedule`
+    | `${ReturnType<typeof base>}/shift-templates`
+    | `${ReturnType<typeof base>}/schedule-templates`
     | "/api/v1/me/schedule",
-  range: PublicationRange,
+  range: PublicationRange | undefined,
   schema: z.ZodType<T>,
   signal: AbortSignal,
 ) {

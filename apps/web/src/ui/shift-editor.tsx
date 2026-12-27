@@ -1,3 +1,4 @@
+import { times, interval, time } from "../lib/templates";
 import { useState, useRef, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -51,6 +52,17 @@ function Editor({
     r = item?.draft ?? item?.published;
   const [error, setError] = useState<Message>();
   const [busy, setBusy] = useState(false);
+  const templates = useQuery({
+    queryKey: ["shift-templates", store.id],
+    queryFn: ({ signal }) => times(store.id, signal),
+    gcTime: 0,
+    retry: false,
+  });
+  const [template, setTemplate] = useState(r?.shiftTemplateId ?? "");
+  const [startTime, setStartTime] = useState(r ? clock(r.startAt) : "");
+  const [endTime, setEndTime] = useState(r ? clock(r.endAt) : "");
+  const [next, setNext] = useState(!!r && day(r.startAt) !== day(r.endAt));
+  const choices = templates.data?.rows.filter((x) => x.status === "ACTIVE") ?? [];
   const [confirm, setConfirm] = useState(false);
   const retry = useRef<{ json: string; key: string } | null>(null);
   async function save(form?: FormData) {
@@ -76,7 +88,7 @@ function Editor({
         employeeId: String(form.get("employee")),
         startAt,
         endAt,
-        shiftTemplateId: r?.shiftTemplateId ?? null,
+        shiftTemplateId: templates.data && !choices.some((c) => c.id === template) ? null : template || null,
         note: String(form.get("note")).trim() || null,
       };
     }
@@ -143,15 +155,66 @@ function Editor({
         </section>
         <section className="panel min-w-0">
           <h2>{t("schTimes")} · Europe/Paris</h2>
+          {templates.isError && <Failure error={templates.error} retry={() => void templates.refetch()} />}
+          {!(r && day(r.endAt) > add(edit.date, 1)) && (choices.length > 0 || template) && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  aria-pressed={!template}
+                  variant={!template ? "default" : "secondary"}
+                  onClick={() => setTemplate("")}
+                >
+                  {t("tplDirect")}
+                </Button>
+                {choices.map((x) => (
+                  <Button
+                    type="button"
+                    key={x.id}
+                    aria-pressed={template === x.id}
+                    variant={template === x.id ? "default" : "secondary"}
+                    onClick={() => {
+                      setTemplate(x.id);
+                      setStartTime(time(x.startMinute));
+                      setEndTime(time(x.endMinute));
+                      setNext(x.endMinute < x.startMinute);
+                    }}
+                  >
+                    {x.color && (
+                      <span
+                        className="mr-2 size-3 rounded-full border"
+                        style={{ backgroundColor: x.color }}
+                      />
+                    )}
+                    {x.name} {interval(x)}
+                  </Button>
+                ))}
+              </div>
+              <p>{t(template && !choices.some((c) => c.id === template) ? "tplInactive" : "tplHours")}</p>
+            </>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
-            <Field type="time" label={t("avStart")} name="start" defaultValue={r ? clock(r.startAt) : ""} />
-            <Field type="time" label={t("avEnd")} name="end" defaultValue={r ? clock(r.endAt) : ""} />
+            <Field
+              type="time"
+              label={t("avStart")}
+              name="start"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+            />
+            <Field
+              type="time"
+              label={t("avEnd")}
+              name="end"
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+            />
           </div>
           {r && day(r.endAt) > add(edit.date, 1) ? (
             <Field type="date" name="endDate" label={t("avTo")} defaultValue={day(r.endAt)} />
           ) : (
             <label className="text-sm">
-              <input type="checkbox" name="next" defaultChecked={!!r && day(r.startAt) !== day(r.endAt)} />{" "}
+              <input type="checkbox" name="next" checked={next} onChange={(e) => setNext(e.target.checked)} />{" "}
               {t("schNextDay")}
             </label>
           )}
