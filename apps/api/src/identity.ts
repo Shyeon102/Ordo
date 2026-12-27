@@ -1,3 +1,4 @@
+import { registerSchedule } from "./schedule.js";
 import { registerAvailability } from "./availability.js";
 import { identity } from "./profile.js";
 import { listEmployees, createEmployee, issueInvitation, redeemInvitation } from "./workforce.js";
@@ -150,5 +151,6 @@ export function createIdentityApi(config: IdentityConfig) {
     return c.json({ data: { ok: true } });
   });
   registerAvailability(app, access, db);
+  registerSchedule(app, access, db, secret);
   return app;
 }

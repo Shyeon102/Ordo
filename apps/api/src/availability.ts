@@ -31,7 +31,7 @@ type Change =
 const range = z.strictObject({ dateFrom: z.iso.date(), dateTo: z.iso.date() });
 const path = z.strictObject({ employeeId: idSchema });
 const dayMs = 86400000;
-function dates(sel: Range) {
+export function dates(sel: Range) {
   const from = Date.parse(sel.dateFrom);
   const count = 1 + (Date.parse(sel.dateTo) - from) / dayMs;
   if (count < 1 || count > 31) throw new ApiError("VALIDATION_FAILED");
@@ -47,7 +47,7 @@ function valid(day: AvailabilityDay) {
     end = window.endMinute;
   }
 }
-function effective(plan: Plan, localDate: string): EffectiveDay {
+export function effective(plan: Plan, localDate: string): EffectiveDay {
   const override = plan.exceptions.get(localDate);
   if (override) return { localDate, source: "OVERRIDE", availability: override };
   const weekday = new Date(localDate).getUTCDay() || 7;
@@ -93,7 +93,7 @@ async function authorize(db: D1Database, actor: Actor, id: string, change?: Chan
   };
 }
 
-async function load(db: D1Database, org: string, id: string, sel: Selection, writing = false) {
+export async function load(db: D1Database, org: string, id: string, sel: Selection, writing = false) {
   const from = "asOf" in sel ? sel.asOf : sel.dateFrom;
   const to = "asOf" in sel ? (writing ? "9999-12-31" : "") : sel.dateTo;
   const [weekly, exceptions] = await db.batch<Record<string, unknown>>([
@@ -184,7 +184,7 @@ export function* localSegments(start: number, end: number) {
     at = next;
   }
 }
-function covered(day: AvailabilityDay | null, start: number, end: number) {
+export function covered(day: AvailabilityDay | null, start: number, end: number) {
   if (day?.type === "AVAILABLE") return true;
   if (day?.type !== "PARTIAL") return false;
   for (const w of day.windows) {
