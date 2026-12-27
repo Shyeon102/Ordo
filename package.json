@@ -8,6 +8,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm --filter @ordo/contracts --filter @ordo/database build && pnpm -r typecheck",
     "test": "pnpm -r build && pnpm -r test",
+    "dev:demo": "pnpm build && pnpm --filter @ordo/web exec node scripts/demo.mjs",
     "dev:local": "pnpm build && pnpm --filter @ordo/web exec node scripts/local.mjs"
   }
 }

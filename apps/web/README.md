@@ -31,3 +31,16 @@
 5. 신규 직원으로 로그인해 소속과 홈을 확인한다. 관리자 로그아웃은 사이드바 또는 모바일 본문, 직원 로그아웃은 내 정보에 있다. Ctrl+C로 서버를 닫는다. 재시작하면 데이터와 자격 증명이 초기화된다.
 
 [API-01 계약과 제한](../../docs/api/api-01.md)을 참고한다. 브라우저 검증은 기본 미리보기 5189와 격리된 D1 미리보기 5191을 사용한다. 시스템 클립보드는 변경하지 않고 수동 복사 경로를 테스트한다.
+
+## 고정 계정으로 로컬 화면 확인
+
+`pnpm dev:demo` 실행 후 [로그인](http://localhost:5190/login)에서 관리자 `owner` 또는 직원 `worker_a`로 접속한다. 두 역할을 동시에 확인하려면 일반 창과 시크릿 창을 나눠 쓴다. 기존 `dev:local`은 임시 비밀번호 방식을 유지한다.
+
+새 환경에서는 서로 다른 12~128자 가상 비밀번호를 ORDO_DEMO_OWNER와 ORDO_DEMO_STAFF 환경 변수로 안전하게 입력하고 저장소 루트에서 한 번 실행한다. 실제 계정 비밀번호는 사용하지 않는다.
+
+```sh
+node --input-type=module -e 'import {provision} from "./packages/database/scripts/demo.mjs"; await provision(process.env.ORDO_DEMO_OWNER,process.env.ORDO_DEMO_STAFF)'
+unset ORDO_DEMO_OWNER ORDO_DEMO_STAFF
+```
+
+Better Auth 해시만 `~/.config/ordo/local-demo.json`에 저장한다(0600, 기존 파일 덮어쓰기 금지). 서버 재시작 시 같은 계정으로 새 로컬 DB를 구성하며 수정한 일정은 초기화된다. east 매장 다음 주 월·화에 초안 6건이 있다. 직원에게는 공개한 본인 일정만 보인다.

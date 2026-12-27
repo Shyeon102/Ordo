@@ -1,3 +1,25 @@
+# 2026-12-27 · [QA] 로컬 고정 테스트 계정
+
+## 목적과 범위
+IAM-07·10, SCH-02, SEC-02 관련 로컬 QA. 관리자와 직원이 재시작 후에도 같은 아이디와 비밀번호로 로그인해 초안 공개 전후의 화면을 비교할 수 있게 했다.
+
+## 구현과 주요 결정
+- package.json, apps/web/scripts/{demo,local}.mjs에서 pnpm dev:demo를 분리했다. localhost:5190으로 기존 127.0.0.1 테스트 세션과 쿠키를 분리하고 기존 임시 로그인 흐름을 유지한다.
+- packages/database/scripts/{demo,local}.mjs에서 저장소 밖 사용자 전용 파일(0600)에 해시만 보관한다. 로컬 Miniflare에 가상 관리자와 직원, 시간 템플릿 4개, 주간 패턴 2개, 다음 주 초안 6건을 재생성한다. 재시작 시 일정 변경은 사라진다.
+- apps/web/README.md에 설정 방법을 기록했다. apps/web/test/demo.spec.mjs는 매번 임의 비밀번호로 서버를 두 번 실행하고 양쪽 로그인, 직원의 관리자 조회 거부(403), 공개 전 개인 일정 비노출을 검증한다.
+
+## 실제 검증
+- pnpm install --frozen-lockfile, pnpm typecheck, pnpm build 성공
+- pnpm test 156건 통과(계약 7, DB 58, API 83, 웹 8)
+- ORDO_CHROME_CHANNEL=chrome pnpm test:web 24건 통과
+- 실행 중인 localhost:5190에서 두 로그인 모두 HTTP 200 및 /me 권한 확인. 로컬 해시 파일 권한 0600 확인.
+
+## 미검증과 다음 작업
+실기기와 매장 환경은 미검증이다. 운영 DB 접근과 배포는 하지 않았다. 다음 단계로 관리자와 직원 창을 나눠 공개 전후 화면을 검토한다.
+
+## 의존성과 병합 순서
+#17 → #18 → #19 → 이 PR. 기준은 codex/api-02-templates (3f9c3c0). 선행 병합 후 main 대비 변경분을 다시 확인한다. 커밋 조회는 git log --stat 3f9c3c0..codex/local-demo-accounts 로 가능하다.
+
 # 2026-12-27 · [API-02E] 근무 시간 템플릿과 고정 스케줄 일괄 적용
 
 ## 목적과 범위

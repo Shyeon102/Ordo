@@ -4,11 +4,11 @@ import { pathToFileURL } from "node:url";
 import { createIdentityApi } from "../../api/dist/identity.js";
 import { localDatabase } from "../../../packages/database/scripts/local.mjs";
 
-export async function serveLocal(password, port) {
-  if (!password || password.length < 12 || password.length > 128)
+export async function serveLocal(password, port, demoHashes) {
+  if (!demoHashes && (!password || password.length < 12 || password.length > 128))
     throw new Error("Provide a temporary 12–128 character password.");
-  const local = await localDatabase(password);
-  const host = "127.0.0.1",
+  const local = await localDatabase(password, demoHashes);
+  const host = demoHashes ? "localhost" : "127.0.0.1",
     origin = "http://" + host + ":" + port;
   try {
     const api = createIdentityApi({

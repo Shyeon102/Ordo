@@ -5,7 +5,7 @@ import { readD1Migrations } from "@cloudflare/vitest-pool-workers";
 import { hashPassword } from "better-auth/crypto";
 import { seed } from "../dist/seed.js";
 
-export async function localDatabase(password) {
+export async function localDatabase(password, demoHashes) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       cf: false,
@@ -24,12 +24,16 @@ export async function localDatabase(password) {
       await db.batch(migration.queries.map((query) => db.prepare(query)));
     }
     await seed(db);
-    await db
-      .prepare(
-        "INSERT INTO account(id,accountId,providerId,userId,password,createdAt,updatedAt) VALUES(?,'auth-owner','credential','auth-owner',?,?,?)",
-      )
-      .bind(crypto.randomUUID(), await hashPassword(password), Date.now(), Date.now())
-      .run();
+    if (demoHashes) {
+      const { seedDemo } = await import("./demo.mjs");
+      await seedDemo(db, demoHashes);
+    } else
+      await db
+        .prepare(
+          "INSERT INTO account(id,accountId,providerId,userId,password,createdAt,updatedAt) VALUES(?,'auth-owner','credential','auth-owner',?,?,?)",
+        )
+        .bind(crypto.randomUUID(), await hashPassword(password), Date.now(), Date.now())
+        .run();
     return { db, dispose: () => mf.dispose() };
   } catch (error) {
     await mf.dispose();
