@@ -245,3 +245,147 @@ it("redacts other memberships from the current employee directory", async () => 
   expect(second.data[0].storeIds).toEqual(["a"]);
   expect(second.meta.nextCursor).toBeNull();
 });
+
+const available = { type: "AVAILABLE", windows: [] };
+const blocked = { type: "UNAVAILABLE", windows: [] };
+const partial = {
+  type: "PARTIAL",
+  windows: [
+    { startMinute: 0, endMinute: 60 },
+    { startMinute: 600, endMinute: 1440 },
+  ],
+};
+const day = "2026-12-01";
+const week = (effectiveFrom = day, availability = available) => ({
+  effectiveFrom,
+  days: Array.from({ length: 7 }, (_, i) => ({ dayOfWeek: i + 1, availability })),
+});
+const recurring = "/recurring?asOf=" + day;
+const range = "?dateFrom=" + day + "&dateTo=2026-12-03";
+function availability(cookie, id = "e") {
+  return async (path, input, tag, method = "PUT") => {
+    const result = await app.request(origin + "/api/v1/employees/" + id + "/availability" + path, {
+      method: input ? method : "GET",
+      body: JSON.stringify(input),
+      headers: { origin, cookie, "content-type": "application/json", ...(tag ? { "if-match": tag } : {}) },
+    });
+    return { status: result.status, tag: result.headers.get("etag"), ...(await result.json()) };
+  };
+}
+
+it("restores recurring days after an inclusive exception, checks selectors and preserves future versions", async () => {
+  const api = availability(await signIn());
+  const empty = await api(range);
+  expect(empty.data.map((d) => d.source)).toEqual(["UNSET", "UNSET", "UNSET"]);
+  const tag = (await api(recurring)).tag;
+  expect((await api("/recurring", week())).status).toBe(428);
+  expect((await api("/recurring", week(), tag)).status).toBe(200);
+  expect((await api("/recurring", week(), tag)).status).toBe(412);
+  const future = "2026-12-03";
+  const later = await api("/recurring?asOf=" + future);
+  expect((await api("/recurring", week(future, blocked), later.tag)).status).toBe(200);
+  const edited = await api("/recurring", week(day, partial), (await api(recurring)).tag);
+  expect(edited.status).toBe(200);
+  const base = await api(range);
+  expect(base.data.map((d) => d.availability)).toEqual([partial, partial, blocked]);
+  expect((await api("/overrides/" + day, { availability: blocked }, base.tag)).status).toBe(412);
+  const saved = await api("/overrides" + range, { availability: available }, base.tag);
+  expect(saved.status).toBe(200);
+  expect((await api(range)).data.map((d) => d.source)).toEqual(["OVERRIDE", "OVERRIDE", "OVERRIDE"]);
+  expect((await api("/overrides" + range, {}, saved.tag, "DELETE")).status).toBe(200);
+  expect((await api(range)).data).toEqual(base.data);
+  const page = await api(range + "&limit=1");
+  expect((await api(range + "&cursor=" + page.meta.nextCursor)).data).toEqual(base.data.slice(1));
+});
+
+it("validates all windows, dates and unique weekdays before committing", async () => {
+  const api = availability(await signIn());
+  const tag = (await api(recurring)).tag;
+  const duplicate = week();
+  duplicate.days[1].dayOfWeek = 1;
+  expect((await api("/recurring", duplicate, tag)).status).toBe(422);
+  for (const invalid of [
+    { type: "PARTIAL", windows: [] },
+    { ...available, windows: partial.windows },
+    { ...partial, windows: [...partial.windows, { startMinute: 59, endMinute: 62 }] },
+  ]) {
+    expect((await api("/recurring", week(day, invalid), tag)).status).toBe(422);
+  }
+  expect((await api("?dateFrom=2026-12-01&dateTo=2027-01-01")).status).toBe(422);
+  expect((await api("?dateFrom=2026-12-02&dateTo=2026-12-01")).status).toBe(422);
+  expect((await api(recurring)).tag).toBe(tag);
+});
+
+it("rolls back the full exception and audit when a middle date fails", async () => {
+  const api = availability(await signIn());
+  const tag = (await api(range)).tag;
+  const saved = await api("/overrides" + range, { availability: partial }, tag);
+  expect(saved.status).toBe(200);
+  await run(
+    "CREATE TRIGGER reject_test_day BEFORE INSERT ON availability_overrides WHEN NEW.local_date='2026-12-02' BEGIN SELECT RAISE(ABORT,'test_rollback'); END",
+  );
+  expect((await api("/overrides" + range, { availability: blocked }, saved.tag)).status).toBe(500);
+  const result = await api(range);
+  expect(result.tag).toBe(saved.tag);
+  expect(result.data.map((d) => d.availability)).toEqual([partial, partial, partial]);
+  expect(await scalar("SELECT count(*) FROM audit_logs")).toBe(1);
+});
+
+it("requires administrator permission, whole-store coverage and an audited reason", async () => {
+  const cookie = await signIn();
+  const { data } = await (await register(cookie)).json();
+  const api = availability(cookie, data.id);
+  expect((await api(range)).status).toBe(403);
+  await run(
+    "INSERT INTO template_permissions VALUES('o','t','availability.read'),('o','t','availability.update')",
+  );
+  const tag = (await api(range)).tag;
+  const write = (reason) => api("/overrides" + range, { availability: partial, reason }, tag);
+  expect((await write(" ")).status).toBe(422);
+  expect((await write("Agreed")).status).toBe(200);
+  expect(await scalar("SELECT reason FROM audit_logs WHERE entity_type='availability'")).toBe("Agreed");
+  expect(await scalar("SELECT COUNT(*) FROM notifications WHERE user_id=?", data.userId)).toBe(1);
+  await run("INSERT INTO employee_store_assignments VALUES('o',?,'b','ACTIVE','u',0,0)", data.id);
+  expect((await api(range)).status).toBe(200);
+  expect((await write("Agreed")).status).toBe(404);
+});
+
+it("reports overnight conflicts on the affected Paris day without changing the published assignment", async () => {
+  const api = availability(await signIn());
+  await run("INSERT INTO shifts VALUES('s','o','b','2026-12-01',NULL,NULL,'u',0,0)");
+  await run(
+    "INSERT INTO shift_revisions VALUES('r','o','s','e',NULL,'ASSIGNED',?,?,NULL,'u',0)",
+    Date.parse("2026-12-01T22:30Z"),
+    Date.parse("2026-12-02T00:30Z"),
+  );
+  await run("UPDATE shifts SET published_revision_id='r'");
+  const date = "2026-12-02",
+    selection = "?dateFrom=" + date + "&dateTo=" + date;
+  const saved = await api("/overrides/" + date, { availability: partial }, (await api(selection)).tag);
+  expect(saved.data.conflicts).toEqual([{ shiftId: "s", localDate: date, code: "AVAILABILITY_CONFLICT" }]);
+  expect((await api("/overrides/" + date, {}, saved.tag, "DELETE")).data.conflicts[0].code).toBe(
+    "AVAILABILITY_UNSET",
+  );
+  expect(await scalar("SELECT published_revision_id FROM shifts")).toBe("r");
+});
+
+it("splits actual Paris hours across DST gaps and repeated hours", async () => {
+  const { localSegments } = await import("../../../apps/api/dist/availability.js");
+  const starts = (date) =>
+    [...localSegments(Date.parse(date + "T00:00Z"), Date.parse(date + "T03:00Z"))].map((s) => s.start);
+  expect(starts("2026-03-29")).toEqual([60, 180, 240]);
+  expect(starts("2026-10-25")).toEqual([120, 120, 180]);
+});
+
+it("commits one concurrent change, including exactly one audit", async () => {
+  const api = availability(await signIn());
+  const tag = (await api(range)).tag;
+  const writes = await Promise.all(
+    [partial, blocked].map((availability) => api("/overrides" + range, { availability }, tag)),
+  );
+  expect(writes.filter((w) => w.status === 200)).toHaveLength(1);
+  expect([409, 412]).toContain(writes.find((w) => w.status !== 200).status);
+  expect(await scalar("SELECT COUNT(*) FROM audit_logs")).toBe(1);
+  const result = await api(range);
+  expect(result.data.every((d) => d.availability.type === result.data[0].availability.type)).toBe(true);
+});
