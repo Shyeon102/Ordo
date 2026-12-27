@@ -1,3 +1,4 @@
+import { Availability } from "./availability";
 import { Employees, Logout } from "./employees";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
@@ -19,7 +20,7 @@ type Item = {
 };
 const employee: Item[] = [
   { id: "home", label: "home", title: "today" },
-  { id: "schedule", label: "schedule" },
+  { id: "schedule", label: "schedule", title: "avTitle" },
   { id: "history", label: "history" },
   { id: "profile", label: "profile" },
 ];
@@ -228,6 +229,7 @@ function SectionContent({
   current?: Store;
 }) {
   const { t } = useTranslation();
+  if (active.title === "avTitle" && me.employeeId) return <Availability me={me} id={me.employeeId} />;
   return active.id === "home" ? (
     <>
       <section className="panel">

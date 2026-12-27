@@ -198,3 +198,37 @@ test("employee registration retries keep the key and invitation failures retry o
   expect(keys[0]).toBe(keys[1]);
   expect(issued).toBe(2);
 });
+
+test("availability requires explicit review on stale writes and uses Paris dates", async ({ page }) => {
+  await session(page, { adminId: null, permissions: [] });
+  let writes = 0;
+  await page.route("**/availability**", async (route) => {
+    const req = route.request();
+    if (req.method() === "PUT") {
+      writes++;
+      expect(req.headers()["if-match"]).toBe('"previous"');
+      return route.fulfill({ status: 412, json: {} });
+    }
+    const data = req.url().includes("recurring")
+      ? []
+      : [
+          {
+            localDate: "2026-12-08",
+            source: writes ? "OVERRIDE" : "UNSET",
+            availability: writes ? { type: "AVAILABLE", windows: [] } : null,
+          },
+        ];
+    return route.fulfill({
+      headers: { etag: writes ? '"current"' : '"previous"' },
+      json: { data, meta: { nextCursor: null } },
+    });
+  });
+  await page.goto("/account/employee/schedule");
+  await expect(page.getByLabel("적용 시작일")).toHaveValue("2026-12-08");
+  await page.getByText("날짜 예외", { exact: true }).click();
+  await page.getByRole("button", { name: "근무 불가" }).click();
+  await page.getByRole("button", { name: "예외 저장" }).click();
+  await page.getByRole("button", { name: "최신 일정 불러오기" }).click();
+  await expect(page.locator("main li")).toContainText("종일 가능");
+  expect(writes).toBe(1);
+});

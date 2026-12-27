@@ -1,3 +1,22 @@
+# 2026-12-22 · [API-02B] 직원 및 관리자 근무 가능 일정 웹 연결
+
+## 목적과 범위
+AVL-01~07과 EMP-11~14, ADM-12~13의 가능 일정 입력·조회 흐름을 연결했다. 직원은 스케줄 탭에서 편집한다. 관리자는 직원 목록에서 대상자를 선택한다. 조회와 수정 권한을 구분하며 최종 권한과 매장 범위는 서버가 확인한다.
+
+## 변경 내용
+- apps/web/src/ui/availability.tsx, workspace.tsx, employees.tsx에서 파리 기준 날짜, 미설정 요일, 복수 시간대와 24시 종료, 적용 시작일, 하루 및 기간 예외와 삭제 확인, 관리자 수정 사유를 처리한다. Figma 주간표와 기간 입력 화면을 참고했다. 날짜 선택은 브라우저 기본 입력을 사용하고 적용 결과를 일별로 표시한다. 월간 달력은 남아 있다.
+- apps/web/src/lib/api.ts에서 조건부 PUT과 DELETE를 지원한다. 조회한 범위의 ETag를 사용하고 충돌 시 사용자 재조회 전 저장을 막는다. 공개 근무 충돌일을 안내하고 기존 배정을 유지한다.
+- packages/i18n/src/ko.ts, en.ts, fr.ts에 문구를 추가했다. apps/web/test/navigation.spec.ts와 onboarding.spec.mjs 및 PROGRESS.md를 갱신했다. git log --stat 912e86f..codex/api-02-web에서 확인할 수 있다.
+
+## 검증
+pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 143/143, ORDO_CHROME_CHANNEL=chrome pnpm test:web 21/21 통과. 가상 직원 초대 후 반복 등록, 시간 중복 거부, 새로고침, 3일 예외 및 삭제, 관리자 대리 변경을 로컬 D1에서 검증했다. 412 응답은 브라우저에서 모의 검증했다. 입력 오류 안내 보완 후 타입 검사, 웹 단위 5개와 브라우저 21개를 재실행해 통과했다.
+
+## 미검증과 다음 작업
+실기기 Safari, 원격 D1, 실매장 및 실제 알림은 검증하지 않았다. 기존 Cloudflare 테스트 풀 경고가 있다. OD-10은 미결이며 기간은 API와 동일하게 최대 31일이다. 다음은 스케줄 공개 전 서버 검증과 배정 검토 연결이다.
+
+## 의존성과 병합 순서
+선행 PR #14의 codex/api-02-availability에서 분기했다. #14 병합 후 main과 차이를 다시 확인하고 사용자가 직접 병합한다. 이번 변경은 codex/api-02-web에 있다.
+
 # 2026-12-22 · [API-02A] 반복 가능 일정과 기간 예외 및 공개 근무 충돌 검사
 
 ## 목적과 범위
