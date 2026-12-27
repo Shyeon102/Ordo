@@ -66,9 +66,9 @@
     @apply flex flex-col gap-[5px] rounded-lg border bg-background px-[13px] py-[10px] font-medium;
   }
   .field:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
-  .field input { @apply min-w-0 w-full outline-none text-[15px] leading-[18px]; }
+  .field input:not([type="checkbox"]) { @apply min-w-0 w-full outline-none text-[15px] leading-[18px]; }
   @supports (-webkit-touch-callout: none) {
-    .field input { font-size: 16px; }
+    .field input:not([type="checkbox"]) { font-size: 16px; }
   }
 }
 

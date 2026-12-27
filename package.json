@@ -4,9 +4,10 @@
   "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "pnpm --filter @ordo/contracts build && pnpm --filter @ordo/web dev",
-    "test:web": "pnpm --filter @ordo/contracts build && pnpm --filter @ordo/web test:e2e",
+    "test:web": "pnpm --filter @ordo/api... build && pnpm --filter @ordo/web test:e2e",
     "build": "pnpm -r build",
-    "typecheck": "pnpm --filter @ordo/contracts build && pnpm -r typecheck",
-    "test": "pnpm -r build && pnpm -r test"
+    "typecheck": "pnpm --filter @ordo/contracts --filter @ordo/database build && pnpm -r typecheck",
+    "test": "pnpm -r build && pnpm -r test",
+    "dev:local": "pnpm build && pnpm --filter @ordo/web exec node scripts/local.mjs"
   }
 }

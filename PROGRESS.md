@@ -1,3 +1,24 @@
+# 2026-12-21 · [API-01C] 로컬 D1과 직원 등록·초대·로그인 웹 흐름 연결
+
+## 목적과 범위
+IAM-01/07/10, ORG-01, ELM-01/02/06, CTR-01, I18N-01/02, ADM-05/09, AUTH-01/02. git log --stat ac8717f..codex/api-01-web에서 커밋과 변경 파일을 확인한다.
+
+- apps/api/src/{identity,workforce}.ts에서 GET /employees를 연결했다. employee.read 및 관리 매장 교집합을 검사한다. 다른 소속을 제외해 반환하며 재직 직원만 표시한다.
+- apps/web/src/{app.tsx,lib/api.ts,theme.css,ui/employees.tsx,ui/workspace.tsx}와 packages/i18n/src/{ko,fr,en}.ts에 등록, 링크 발급·복사·재발급, 로그아웃을 구현했다. Figma 호출 제한으로 브라우저에서 [등록](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-6162)과 [초대](https://www.figma.com/design/irFOwvW05Wj41lwSvTl2Y3?node-id=32-6362)를 확인했다. 계약은 시간·분을 분리하고 시작일을 추가했다. 등록 재시도는 같은 키를 사용하고 발급 실패는 등록을 반복하지 않는다.
+- apps/web/scripts/local.mjs와 packages/database/scripts/local.mjs에서 로컬 전용 Miniflare와 DB-01 마이그레이션, 가상 계정을 사용한다. 루트와 DB 패키지 설정, 잠금 파일, README 두 곳, docs/api/api-01.md와 디자인 결정을 갱신했다. 대화형 터미널에서 pnpm dev:local로 실행한다. owner 계정의 실행별 임시 비밀번호와 URL이 터미널에 표시되므로 출력을 공유하지 않는다. 테스트용 만료는 15분이며 운영 정책은 미정이다.
+
+## 검증
+- pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 136/136(계약 7, API 83, 로컬 D1 41, 웹 5), ORDO_CHROME_CHANNEL=chrome pnpm test:web 20/20 통과. 인덱스에서 꺼낸 새 사본으로도 재현했다. 기존 테스트 풀 이름 변경과 터미널 색상 경고가 있다.
+- packages/database/test/identity-flow.test.mjs와 apps/web/test/{navigation.spec.ts,onboarding.spec.mjs}에서 범위 밖 매장 제외, 응답 유실과 발급 재시도, 실제 Better Auth 쿠키를 통한 관리자 로그인 → 매장 선택 → 복수 소속 직원 등록 → 초대 → 로그아웃 → 직원 아이디 설정 → 직원 홈 및 세션 종료를 확인했다. 1240px과 320px 등록 화면을 확인했다. 시스템 클립보드는 변경하지 않고 수동 복사 경로를 확인했다.
+- pnpm dev:local 비대화형 검증에서 루트와 health는 200, 미로그인 me는 401이었다. 테스트 서버는 종료했다.
+- 선행 #11, #12만 깨끗하게 체크아웃하면 DB 선언이 없을 수 있어 pnpm --filter @ordo/database build 후 pnpm typecheck를 실행한다. 이번 PR은 타입 검사에서 필요한 패키지를 먼저 빌드한다.
+
+## 미검증과 다음 작업
+실제 직원·원격 DB·배포를 사용하지 않았다. Safari 실기기, 실제 클립보드, 현장 본인 확인, 운영 유효기간과 부하 검증은 남았다. 과거 직원 조회와 비밀번호 재설정은 별도 작업이다. 다음 개발 단위는 API-02 반복 가능 일정과 기간 예외다.
+
+## 의존성과 병합 순서
+선행 PR #12의 codex/api-01-invitations에서 분기했다. #12 병합 후 main과 차이를 다시 확인하고 사용자가 직접 병합한다. 이번 변경은 codex/api-01-web에 있다.
+
 # 2026-12-21 · [API-01B] 직원 등록과 일회용 초대 발급·활성화
 
 ## 목적과 범위

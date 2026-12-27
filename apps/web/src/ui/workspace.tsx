@@ -1,3 +1,4 @@
+import { Employees, Logout } from "./employees";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -73,7 +74,15 @@ export function Workspace({ me }: { me: Me }) {
   const items =
     mode === "employee"
       ? employee
-      : admin.filter((item) => !item.permission || (scoped && me.permissions.includes(item.permission)));
+      : admin.filter(
+          (item) =>
+            !item.permission ||
+            (scoped &&
+              (me.permissions.includes(item.permission) ||
+                (item.id === "employees" &&
+                  me.permissions.includes("employee.create") &&
+                  me.permissions.includes("store.read")))),
+        );
   const active = section ? items.find((item) => item.id === section) : items[0];
   if (!active) return <Navigate replace to="/forbidden" />;
   return <Shell key={mode} {...{ mode, me, items, active, dual }} />;
@@ -139,6 +148,24 @@ function Shell({
       {t(wide ? (item.title ?? item.label) : item.label)}
     </Link>
   );
+  const heading = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <h1>{title}</h1>
+        <p className="mt-2">
+          {manager && current && <span className="desktop-store">{current.name} · </span>}
+          {date}
+          {!manager && " · " + me.displayName}
+        </p>
+      </div>
+      {manager && (
+        <div className="desktop-actions">
+          {picker}
+          {switcher}
+        </div>
+      )}
+    </div>
+  );
   const extras = items.filter((i) => i.desktop);
   return (
     <div className={manager ? "workspace manager" : "workspace"}>
@@ -148,28 +175,14 @@ function Shell({
           <Brand />
           <p>{t("adminSpace")}</p>
           <nav aria-label={t("adminSpace")}>{items.map((item) => link(item, true))}</nav>
+          <Logout />
         </aside>
       )}
       <div className="mobile-head">
         <Header>{picker || <LanguagePicker />}</Header>
       </div>
       <main>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h1>{title}</h1>
-            <p className="mt-2">
-              {manager && current && <span className="desktop-store">{current.name} · </span>}
-              {date}
-              {!manager && " · " + me.displayName}
-            </p>
-          </div>
-          {manager && (
-            <div className="desktop-actions">
-              {picker}
-              {switcher}
-            </div>
-          )}
-        </div>
+        {active.id !== "employees" && heading}
         {canList &&
           (stores.isError ? (
             <div role="alert" className="panel">
@@ -181,10 +194,15 @@ function Shell({
           ) : stores.isPending || !visible.length ? (
             <p role="status">{t(stores.isPending ? "waiting" : "noStores")}</p>
           ) : null)}
-        <SectionContent {...{ active, me, switcher, visible, current }} />
-        {manager && (extras.length > 0 || dual) && (
+        {active.id === "employees" ? (
+          <Employees {...{ me, visible, current, heading }} />
+        ) : (
+          <SectionContent {...{ active, me, switcher, visible, current }} />
+        )}
+        {manager && (
           <div className="mobile-actions">
             {extras.map((item) => link(item))}
+            <Logout />
             {switcher}
           </div>
         )}
@@ -259,6 +277,7 @@ function SectionContent({
       <h2>{me.displayName}</h2>
       <LanguagePicker />
       {switcher}
+      <Logout />
     </section>
   ) : (
     <section className="panel" role="status">
