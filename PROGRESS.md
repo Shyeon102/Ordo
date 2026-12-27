@@ -1,3 +1,9 @@
+# 2026-12-16 · DB-01 로컬 통합 검증
+
+- ELM-02, IAM-07/10, SEC-02, DAT-01. API ebb1489와 DB bb733d0의 격리 사본. 변경 파일은 docs/database/tests/api-db.local.mjs, [재현 문서](docs/database/tests/local-integration.md), PROGRESS.md다. 커밋은 `git log --oneline ebb1489..codex/db-01-local-verification`으로 확인한다.
+- 최초 offline 설치는 임시 저장소 캐시 누락으로 실패했다. 임시 폴더에만 결합 잠금 파일 생성 후 frozen 설치, 타입 검사, 빌드, 스키마 대조(54개 테이블, 34개 인덱스, 124개 트리거), SQLite 14/14, pnpm test 121/121(계약 7, API 83, DB 30, 통합 1) 통과. 기존 workerd 테스트 풀의 지원 종료 경고가 있다.
+- 합성 초대 활성화부터 Better Auth 쿠키, 보호 요청, 원자적 저장·재시도, 퇴사 후 세션 거부를 확인했다. 제품 경로와 DB 원본은 변경하지 않았다. 브라우저 검증과 승인된 격리 원격 D1 검증은 남아 있다. DB-01 병합은 보류하며 WEB-00은 병행 가능하다.
+
 # 2026-12-15 · API-00 공통 기반 완료 및 계약 검증
 
 - MNT-01, DAT-01, OBS-01, I18N-01. 선행 PR #4의 b6e1ce1에서 분기했다. 커밋은 `git log --oneline b6e1ce1..codex/api-00-contract-parity`로 확인한다.
