@@ -389,3 +389,220 @@ it("commits one concurrent change, including exactly one audit", async () => {
   const result = await api(range);
   expect(result.data.every((d) => d.availability.type === result.data[0].availability.type)).toBe(true);
 });
+
+const period = { dateFrom: "2036-12-01", dateTo: "2036-12-07" };
+const weekQuery = "?" + new URLSearchParams(period);
+const assignment = {
+  employeeId: "e",
+  startAt: "2036-12-01T22:00:00Z",
+  endAt: "2036-12-02T01:00:00Z",
+  note: "private",
+  shiftTemplateId: null,
+};
+async function scheduleFixture() {
+  const cookie = await signIn();
+  const av = availability(cookie);
+  async function setDays(value) {
+    const r = await av("/overrides" + weekQuery, { availability: value }, (await av(weekQuery)).tag);
+    expect(r.status).toBe(200);
+  }
+  async function api(path, body, tag, key, method = body ? "POST" : "GET") {
+    const res = await app.request(origin + "/api/v1/" + (path.startsWith("me/") ? path : "stores/" + path), {
+      method,
+      headers: {
+        origin,
+        cookie,
+        "content-type": "application/json",
+        ...(tag ? { "if-match": tag } : {}),
+        ...(key ? { "idempotency-key": key } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, tag: res.headers.get("etag"), ...(await res.json()) };
+  }
+  await run(
+    "INSERT INTO template_permissions VALUES ('o','t','schedule.read'),('o','t','schedule.write'),('o','t','schedule.publish')",
+  );
+  await run("INSERT INTO employee_store_assignments VALUES ('o','e','a','ACTIVE','u',0,0)");
+  await setDays(available);
+  const create = (input = assignment, key = crypto.randomUUID()) => api("a/shifts", input, null, key);
+  const list = () => api("a/schedule" + weekQuery);
+  const check = async (tag, selection = period) =>
+    api("a/schedule/publication-checks", selection, tag ?? (await list()).tag);
+  const publish = (tag, validationToken, key = crypto.randomUUID()) =>
+    api("a/schedule/publications", { ...period, validationToken }, tag, key);
+  return { api, setDays, create, list, check, publish };
+}
+it("keeps notes and drafts private, seals publication, replays once and republishes cancellation", async () => {
+  const { api, create, list, check, publish } = await scheduleFixture();
+  const key = crypto.randomUUID();
+  const first = await create(assignment, key);
+  expect(first).toMatchObject({ status: 201, data: { localDate: period.dateFrom, published: null } });
+  expect(await create(assignment, key)).toEqual(first);
+  expect((await create({ ...assignment, note: null }, key)).status).toBe(409);
+  expect((await api("me/schedule" + weekQuery)).data).toEqual([]);
+  const { tag } = await list();
+  expect((await check(tag, { ...period, dateTo: period.dateFrom })).status).toBe(412);
+  const checked = await check(tag);
+  expect(checked.status).toBe(200);
+  expect(await scalar("SELECT COUNT(*) FROM schedule_publications")).toBe(0);
+  expect((await publish(tag, "invalid")).status).toBe(409);
+  const send = () => publish(tag, checked.data.validationToken, key);
+  const live = await send();
+  expect(live.status).toBe(201);
+  expect(await send()).toEqual(live);
+  expect(await scalar("SELECT COUNT(*) FROM notifications WHERE type='SCHEDULE_PUBLISHED'")).toBe(1);
+  for (const path of ["me/schedule", "a/published-schedule"]) {
+    const { data } = await api(path + weekQuery);
+    expect(data).toHaveLength(1);
+    expect(Object.keys(data[0]).sort()).toEqual([
+      "color",
+      "employeeId",
+      "employeeName",
+      "endAt",
+      "id",
+      "startAt",
+      "storeId",
+    ]);
+  }
+  expect((await check()).error.code).toBe("NO_DRAFT_CHANGES");
+  const path = "a/shifts/" + first.data.id;
+  const detail = await api(path);
+  const changed = await api(path, { ...assignment, note: "edited" }, detail.tag, null, "PUT");
+  expect(changed.data.published.note).toBe("private");
+  expect((await api(path, undefined, detail.tag, null, "DELETE")).status).toBe(412);
+  const cancelled = await api(path, undefined, changed.tag, null, "DELETE");
+  expect(cancelled.data.draft.kind).toBe("CANCELLED");
+  expect((await api("me/schedule" + weekQuery)).data).toHaveLength(1);
+  const next = await list();
+  expect((await publish(next.tag, (await check(next.tag)).data.validationToken)).status).toBe(201);
+  expect((await api("me/schedule" + weekQuery)).data).toEqual([]);
+  expect((await api("a/schedule/publications")).data).toHaveLength(2);
+  expect(await scalar("SELECT COUNT(*) FROM shift_revisions")).toBe(3);
+});
+it("checks all overnight segments and rejects stale or no longer eligible plans", async () => {
+  const { api, create, list, check, publish, setDays } = await scheduleFixture();
+  await setDays(partial);
+  expect((await create()).error.code).toBe("AVAILABILITY_CONFLICT");
+  await setDays(available);
+  expect((await create()).status).toBe(201);
+  const { tag } = await list();
+  const proof = (await check(tag)).data.validationToken;
+  await setDays(blocked);
+  expect((await publish(tag, proof)).status).toBe(412);
+  expect((await check()).error.code).toBe("AVAILABILITY_CONFLICT");
+  await setDays(available);
+  const fresh = await list();
+  const checked = await check(fresh.tag);
+  // Simulate drift without a version bump to prove final validation runs independently.
+  await run("UPDATE employee_store_assignments SET status='INACTIVE' WHERE store_id='a'");
+  expect((await publish(fresh.tag, checked.data.validationToken)).error.code).toBe("MEMBERSHIP_CONFLICT");
+  expect((await api("me/schedule" + weekQuery)).data).toEqual([]);
+});
+
+it("rejects hidden store conflicts, enforces permissions and keeps adjacent intervals legal", async () => {
+  const { api, create, list, check } = await scheduleFixture();
+  expect((await api("b/schedule" + weekQuery)).status).toBe(404);
+  expect((await api("c/published-schedule" + weekQuery)).status).toBe(404);
+  expect((await api("b/published-schedule" + weekQuery)).status).toBe(200);
+  expect((await create({ ...assignment, startAt: assignment.endAt })).status).toBe(422);
+  expect((await create({ ...assignment, shiftTemplateId: "not-in-store" })).status).toBe(404);
+  expect(
+    (await create({ ...assignment, startAt: "2036-12-11T12:00:00Z", endAt: "2036-12-11T14:00:00Z" })).error
+      .code,
+  ).toBe("AVAILABILITY_UNSET");
+  const start = Date.parse(assignment.startAt);
+  await run("INSERT INTO shifts VALUES('hidden','o','b','2036-12-01',NULL,NULL,'u',0,0)");
+  await run(
+    "INSERT INTO shift_revisions VALUES('hidden_rev','o','hidden','e',NULL,'ASSIGNED',?,?,NULL,'u',0)",
+    start - 3600000,
+    start + 1,
+  );
+  await run("UPDATE shifts SET published_revision_id='hidden_rev' WHERE id='hidden'");
+  const denied = await create();
+  expect(denied.error.code).toBe("SHIFT_OVERLAP");
+  expect(JSON.stringify(denied)).not.toContain("hidden");
+  const adjacent = await create({ ...assignment, startAt: new Date(start + 1).toISOString() });
+  expect(adjacent.status).toBe(201);
+  expect((await create()).error.code).toBe("SHIFT_OVERLAP");
+  await run("DELETE FROM template_permissions WHERE permission_key='schedule.publish'");
+  expect((await check()).status).toBe(403);
+  await run("DELETE FROM template_permissions WHERE permission_key='schedule.read'");
+  expect((await list()).status).toBe(403);
+});
+it("rolls back publication metadata, notifications, pointers and receipts together on late failure", async () => {
+  const { create, list, check, publish, api } = await scheduleFixture();
+  await run("INSERT INTO notification_preferences VALUES('o','u',1,0)");
+  await run(
+    "INSERT INTO push_subscriptions VALUES('sub','o','u','https://push.invalid/test','test','test',0,0)",
+  );
+  expect((await create()).status).toBe(201);
+  expect(
+    (await create({ ...assignment, startAt: "2036-12-03T10:00:00Z", endAt: "2036-12-03T12:00:00Z" })).status,
+  ).toBe(201);
+  const first = await api("a/schedule" + weekQuery + "&limit=1");
+  const second = await api("a/schedule" + weekQuery + "&cursor=" + encodeURIComponent(first.meta.nextCursor));
+  expect(second.data[0].id).not.toBe(first.data[0].id);
+  expect(first.tag).toBe(second.tag);
+  const token = (await check(first.tag)).data.validationToken;
+  const key = crypto.randomUUID();
+  await run(
+    "CREATE TRIGGER reject_test_publish BEFORE INSERT ON audit_logs WHEN NEW.action='publishSchedule' BEGIN SELECT RAISE(ABORT,'rollback'); END",
+  );
+  expect((await publish(first.tag, token, key)).status).toBe(500);
+  expect((await list()).tag).toBe(first.tag);
+  expect(
+    await scalar(
+      "SELECT COUNT(*) FROM shifts WHERE draft_revision_id IS NOT NULL AND published_revision_id IS NULL",
+    ),
+  ).toBe(2);
+  for (const table of [
+    "schedule_publications",
+    "schedule_publication_items",
+    "notification_outbox",
+    "notifications",
+  ])
+    expect(await scalar("SELECT COUNT(*) FROM " + table)).toBe(0);
+  await run("DROP TRIGGER reject_test_publish");
+  expect((await publish(first.tag, token, key)).status).toBe(201);
+  expect(await scalar("SELECT COUNT(*) FROM notification_outbox WHERE status='PENDING'")).toBe(1);
+  expect(await scalar("SELECT COUNT(*) FROM schedule_publication_items")).toBe(2);
+});
+it("requires a fresh range check, including unchanged assignments and excluding unpublished days outside the selection", async () => {
+  const { api, create, list, check, publish } = await scheduleFixture();
+  const a = await create();
+  const b = await create({ ...assignment, startAt: "2036-12-03T10:00:00Z", endAt: "2036-12-03T12:00:00Z" });
+  const sub = { ...period, dateTo: period.dateFrom };
+  const tag = (await api("a/schedule?" + new URLSearchParams(sub))).tag;
+  const proof = (await check(tag, sub)).data.validationToken;
+  expect((await publish((await list()).tag, proof)).status).toBe(409);
+  const p = await api(
+    "a/schedule/publications",
+    { ...sub, validationToken: proof },
+    tag,
+    crypto.randomUUID(),
+  );
+  expect(p.data.changedShiftIds).toEqual([a.data.id]);
+  expect((await api("a/shifts/" + b.data.id)).data.published).toBeNull();
+  await run(
+    "UPDATE availability_overrides SET availability_type='UNAVAILABLE' WHERE local_date='2036-12-02'",
+  );
+  expect((await check()).error.code).toBe("AVAILABILITY_CONFLICT");
+});
+
+it("commits just one competing publication and reauthorizes before replay", async () => {
+  const { create, list, check, publish } = await scheduleFixture();
+  await create();
+  const { tag } = await list();
+  const token = (await check(tag)).data.validationToken;
+  const keys = [crypto.randomUUID(), crypto.randomUUID()];
+  const results = await Promise.all(keys.map((key) => publish(tag, token, key)));
+  const winner = results.findIndex((r) => r.status === 201);
+  expect(winner).toBeGreaterThanOrEqual(0);
+  expect([409, 412]).toContain(results[1 - winner].status);
+  expect(await scalar("SELECT COUNT(*) FROM schedule_publications")).toBe(1);
+  expect(await scalar("SELECT COUNT(*) FROM schedule_publication_items")).toBe(1);
+  expect(await scalar("SELECT COUNT(*) FROM notifications")).toBe(1);
+  await run("DELETE FROM admin_store_assignments WHERE store_id='a'");
+  expect((await publish(tag, token, keys[winner])).status).toBe(404);
+});
