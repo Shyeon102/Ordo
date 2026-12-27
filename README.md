@@ -15,11 +15,12 @@ pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm --filter @ordo/database parity
 python3 docs/database/tests/test_reference_schema.py
 python3 docs/api/validate_contract.py
 ```
 
-마지막 검사에는 Python 패키지 jsonschema가 필요하다. 별도 가상환경에서 4.26.0을 사용했다. DB-01 코드는 별도 브랜치에 있다.
+마지막 검사에는 Python 패키지 jsonschema가 필요하다. 별도 가상환경에서 4.26.0을 사용했다. 루트 `pnpm test`는 전체 빌드 후 API·계약·로컬 D1 테스트를 실행한다. Cloudflare 로그인이나 운영 환경 변수는 필요하지 않다.
 
 ## 읽는 순서
 
@@ -47,6 +48,7 @@ python3 docs/api/validate_contract.py
 - [Physical schema](docs/database/schema.md) · [SQL reference](docs/database/reference-schema.sql)
 - [Constraints](docs/database/constraints.md) · [Indexes](docs/database/indexes.md) · [Transactions](docs/database/transactions.md)
 - [Orca DB-01 handoff](docs/database/implementation-handoff.md) · [Local test results](docs/database/tests/results.txt)
-- [ADR 0003](docs/adr/0003-physical-schema-and-poc-decisions.md)
+- [ADR 0003](docs/adr/0003-physical-schema-and-poc-decisions.md) · [ADR 0004](docs/adr/0004-db-01-identity-and-history.md)
+- [DB-01 패키지](packages/database/README.md) · [로컬 통합 검사](docs/database/tests/local-integration.md) · [격리 원격 D1 검증 기록](docs/database/tests/remote-d1-2026-12-16.md)
 
 로컬 검증: `python docs/database/tests/test_reference_schema.py`. 이 SQL은 운영 migration이 아니다. DB-01의 로컬 검증과 원격 검증 조건은 PROGRESS.md에 기록했다. 기존 제품 요구사항 및 OD-01~15 유지.

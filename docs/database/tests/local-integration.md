@@ -1,29 +1,16 @@
-# DB-01과 API-00 로컬 통합 검증 · 2026-12-16
+# DB-01과 API-00 로컬 통합 검증 · 2026-12-21
 
-API-00 `ebb1489`와 DB-01 `bb733d0`을 임시 폴더에 추출한다. DB-01 커밋은 별도 로컬 브랜치 Shyeon102/Ordo에 있다. 두 커밋과 이 문서가 있는 저장소 루트에서 실행한다. Node 26, pnpm 12.26.0, Python 3 및 SQLite가 필요하다. 원격 D1 바인딩과 운영 환경 변수는 사용하지 않는다.
+루트에서 Node 26과 pnpm 12.26.0으로 실행한다. DB-01의 별도 체크아웃은 필요하지 않다. 원격 D1과 운영 환경 변수는 사용하지 않는다.
 
 ```sh
-(
-  set -eu
-  git cat-file -e ebb1489^{commit}
-  git cat-file -e bb733d0^{commit}
-  dest=$(mktemp -d /tmp/ordo-db01-check.XXXXXXXX)
-  echo "$dest"
-  git archive ebb1489 apps/api packages/contracts docs/api docs/product docs/database package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json | tar -x -C "$dest"
-  git archive bb733d0 packages/database pnpm-workspace.yaml | tar -x -C "$dest"
-  cp docs/database/tests/api-db.local.mjs "$dest/packages/database/test/api-db.test.mjs"
-  cd "$dest"
-  pnpm install --no-frozen-lockfile
-  pnpm install --frozen-lockfile
-  pnpm typecheck
-  pnpm build
-  pnpm --filter @ordo/database parity
-  python3 docs/database/tests/test_reference_schema.py
-  pnpm test
-)
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+pnpm --filter @ordo/database parity
+python3 docs/database/tests/test_reference_schema.py
 ```
 
-DB 쪽 workspace 설정으로 workerd와 esbuild 빌드를 허용한다. 결합 잠금 파일은 임시 폴더에서만 생성되므로 최초 의존성 해석 결과는 실행 시점에 따라 달라질 수 있다. 테스트는 방금 빌드한 API와 DB의 dist를 가져온다. 원래 저장소의 pnpm test만으로는 이 통합 테스트가 실행되지 않는다.
+루트 `pnpm test`가 먼저 패키지를 빌드한다. [통합 테스트](../../../packages/database/test/api-db.test.mjs)는 빌드된 API·DTO·DB 모듈과 격리된 workerd D1을 사용한다. 단독 실행 시 `pnpm build` 후 `pnpm --filter @ordo/database exec vitest run test/api-db.test.mjs`를 실행한다.
 
 ## 확인한 범위
 
@@ -33,4 +20,4 @@ DB 쪽 workspace 설정으로 workerd와 esbuild 빌드를 허용한다. 결합 
 
 ## 남은 조건
 
-테스트 전용 경로와 어댑터는 제품에 등록하지 않는다. 60초는 테스트 수명에만 사용한다. 실제 브라우저의 쿠키 동작, 운영 권한 정책, 실제 매장 환경 검증은 별도다. DB-01 병합 전에는 [인계서](../implementation-handoff.md)에 따라 승인된 격리 원격 D1에서 마이그레이션·롤백·경합·잠금·게시 규모와 복구를 확인한다. 원격 검증 이후 통합 브랜치에서 이 테스트를 정식 테스트 위치로 옮기고 결합 잠금 파일을 확정한다.
+테스트 전용 경로와 어댑터는 제품에 등록하지 않는다. 60초는 테스트 수명에만 사용한다. 실제 브라우저의 쿠키 동작, 운영 권한 정책, 실제 매장 환경 검증은 별도다. [격리 원격 D1 검증 기록](remote-d1-2026-12-16.md)에 원격 테스트 범위와 한계를 남겼다. 운영 이관, 실제 서비스의 게시 비용과 지속 부하 검증은 남아 있다.

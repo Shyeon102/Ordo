@@ -23,4 +23,4 @@ Physical reference SQL, constraints, indexes, transactions and local tests prepa
 
 ## 2026-12-14 · v0.4.1
 
-[Foundation 작업 순서](foundation.md)와 [검증 결과](../../PROGRESS.md)를 우선한다. API-00 공통 계층과 DB-01의 로컬 검증을 마쳤다. WEB-00과 API-00 후속을 병행하고 API-01에서 합성 계정의 첫 로그인 흐름을 연결한다. 기존 로드맵의 단계는 초기 계획이다.
+[Foundation 작업 순서](foundation.md)와 [검증 결과](../../PROGRESS.md)를 우선한다. API-00 공통 계층과 DB-01의 로컬 검증을 마쳤다. DB-01 통합 이후 WEB-00을 진행하고 API-01에서 합성 계정의 첫 로그인 흐름을 연결한다. 기존 로드맵의 단계는 초기 계획이다.

@@ -1,6 +1,6 @@
 # Ordo 개발 기준선 · 2026-12-14
 
-작업 시작점은 로컬 브랜치 `codex/development-baseline`이다. 새 작업은 이 브랜치의 검증된 커밋에서 독립 워크트리로 시작한다. 기존 Orca 워크트리의 브랜치를 변경하지 않는다. 현재 검증은 [PROGRESS](../../PROGRESS.md)에 기록한다.
+독립 작업은 최신 main, 선행 PR에 의존하는 작업은 해당 PR 브랜치에서 분기한다. 기존 Orca 워크트리의 브랜치를 변경하지 않는다. 현재 검증은 [PROGRESS](../../PROGRESS.md)에 기록한다.
 
 ## 공통 입력과 작업 경계
 
@@ -18,13 +18,12 @@
 | UI-00 | WEB-00에서 앱 구조 확정 후 apps/web/src/ui 전담. AUTH-01/02, EMP-01/11/14 | 기존 모바일 헤더·탭, 데스크톱 메뉴, 입력·버튼·상태 재사용. 390×810, 1240×785와 좁은 화면에서 키보드·긴 프랑스어·줄바꿈 검수. 디자인 피드백은 해당 요소에 반영한다. |
 | QA-00 | tests 및 CI. AC-01–07, AC-26 | 깨끗한 설치에서 타입·테스트·빌드와 두 Python 검사 재현. 웹 진입점이 생기면 Playwright로 첫 로그인·권한 거부·기간 예외를 합성 데이터로 검사한다. 외부 발송 및 배포 단계는 제외한다. |
 
-WEB-00은 DB-01 통합 전에 착수할 수 있다. 공용 DTO는 API-00이 관리한다. WEB-00에서 직접 DB를 참조하지 않는다. 개발용 인증 대체 경로를 공개 앱에 추가하지 않는다.
+WEB-00은 독립 착수 가능하다. 공용 DTO는 API-00이 관리한다. WEB-00에서 직접 DB를 참조하지 않는다. 개발용 인증 대체 경로를 공개 앱에 추가하지 않는다.
 
-## DB-01 통합 준비
+## DB-01 통합 · 2026-12-21
 
-기준 커밋은 Shyeon102/Ordo의 bb733d0이다. DB-01 담당자가 packages/database와 마이그레이션을 소유한다. 앞선 원격 D1 검증 조건은 [DB 인계서](../database/implementation-handoff.md)를 따른다. 병합 전 승인된 격리 환경에서 새 설치와 업그레이드, 0행 assertion 및 후반 실패 rollback, 동시 IN, 마감 잠금과 공개 크기 한계를 확인한다.
+`Shyeon102/Ordo`의 bb733d0을 기준으로 [DB 패키지](../../packages/database/README.md)와 ADR 0004를 통합했다. [원본 기록](../database/db-01-history.md), [격리 원격 D1 결과](../database/tests/remote-d1-2026-12-16.md), [로컬 통합 검사](../database/tests/local-integration.md)를 참고한다. 마이그레이션과 공용 스키마는 담당자 한 명이 관리한다. 운영 적용 전에는 이력 관리와 복구 절차, 실제 권한 검증을 포함한 게시 비용과 지속 부하를 확인한다.
 
-- 실제 통합 시 공통 README, AGENTS, .gitignore, PROGRESS는 양쪽 내용을 대조한다. DB 검사 기록은 별도 이력으로 보존한다. DB ADR 0004와 API ADR 0005를 유지한다. DB 쪽 allowBuilds의 esbuild 및 workerd 설정과 양쪽 루트 스크립트를 반영한다.
 - 초대 발급·재발급 시 INVITED 사용자의 invitation_id 연결을 같은 트랜잭션에서 관리한다. 활성화는 서버가 토큰으로 사용자와 조직을 찾고 조직 버전을 먼저 읽어 재검증한 후 activateInvitation에 위임한다. 외부 입력으로 userId나 권한을 받지 않는다. 사용자명 충돌 시 초대 소모도 롤백해야 한다.
 - readVersion 이후 접근 범위와 상태를 읽고 guardedWrite 안에서 조건부 단일 행 변경 직후 requireChange를 실행한다. 세션의 역할만으로 허가하지 않는다. 기간 예외는 모든 날짜와 감사 로그를 원자적으로 기록한다. availabilityCoverage는 현지 하루 구간만 처리하므로 자정 및 DST 구간은 호출자가 나눈다.
 - publishDrafts는 공개 포인터 교체 도우미다. 완전한 기간과 직원 자격·소속·가능 시간·다른 매장 중복을 검사한 뒤 호출한다. 사전 검사와 최종 게시가 같은 규칙을 사용해야 한다.
