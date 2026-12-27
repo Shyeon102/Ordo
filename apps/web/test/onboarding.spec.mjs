@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { serveLocal } from "../scripts/local.mjs";
 
-test("real D1 session, scoped registration, invitation and employee availability and manager correction", async ({
+test("real D1 onboarding, availability, private drafts, employee schedule and cancellation", async ({
   page,
   context,
 }) => {
+  test.setTimeout(60000);
   const password = crypto.randomUUID();
   const server = await serveLocal(password, 5191);
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -63,6 +64,7 @@ test("real D1 session, scoped registration, invitation and employee availability
       "Demo north",
     ]);
     await page.getByRole("link", { name: "스케줄" }).click();
+    await button("근무 가능 일정").click();
     await button("시간대 편집").click();
     await button("저장").click();
     await expect(page.getByRole("alert")).toBeVisible();
@@ -99,29 +101,105 @@ test("real D1 session, scoped registration, invitation and employee availability
     await expect(button("선택한 기간 예외 삭제")).toHaveCount(0);
     await expect(page.locator("main li")).toHaveCount(3);
     await expect(page.locator("main li").filter({ hasText: "근무 불가" })).toHaveCount(0);
+    await page.getByRole("button", { name: /스케줄로 돌아가기/ }).click();
+    await button("다음 주").click();
+    const manager = await context
+      .browser()
+      .newPage({ viewport: { width: 1240, height: 785 }, locale: "ko-KR" });
+    manager.setDefaultTimeout(5000);
+    const action = (name) => manager.getByRole("button", { name, exact: true });
+    await manager.goto(server.origin + "/login");
+    await manager.locator("[name=username]").fill("owner");
+    await manager.locator("[name=password]").fill(password);
+    await action("로그인").click();
+    await manager.getByRole("link", { name: "주간 스케줄" }).click();
+    await manager.getByRole("combobox", { name: "매장 선택" }).selectOption("north");
+    await action("다음 주").click();
+    await manager
+      .getByRole("button", { name: /월.*일.*월/ })
+      .first()
+      .click();
+    await action("근무 추가").click();
+    await manager.getByLabel("직원 선택").selectOption({ label: "직원 02" });
+    await manager.getByLabel("시작 시간").fill("11:00");
+    await manager.getByLabel("종료 시간").fill("15:00");
+    await manager.getByLabel("관리자 메모").fill("테스트 비공개");
+    await action("임시저장").click();
+    const block = manager.getByRole("button", { name: /직원 02.*11:00/ });
+    await expect(block).toBeVisible();
+    await manager.screenshot({ path: test.info().outputPath("board.png") });
     await page.reload();
+    await button("다음 주").click();
+    await expect(page.getByText("게시된 근무 없음")).toHaveCount(7);
+    await action("스케줄 게시").click();
+    await action("게시 전 검사").click();
+    await expect(action("게시 확정")).toBeVisible();
+    await manager.mouse.move(0, 0);
+    await manager.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await manager.screenshot({ path: test.info().outputPath("review.png") });
+    const last = manager.getByLabel("종료일");
+    const original = await last.inputValue();
+    await last.fill(await manager.getByLabel("시작일").inputValue());
+    await expect(action("게시 전 검사")).toBeVisible();
+    await expect(action("게시 확정")).toHaveCount(0);
+    await last.fill(original);
+    await action("게시 전 검사").click();
+    await action("게시 확정").click();
+    await expect(manager.getByText("스케줄을 게시했어요.")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 810 });
+    await page.reload();
+    await button("다음 주").click();
+    await expect(page.getByText("11:00–15:00")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("mine.png") });
+    await page.getByText("11:00–15:00").click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("근무 상세");
+    await expect(page.getByText("테스트 비공개")).toHaveCount(0);
+    await page.getByRole("button", { name: /스케줄로 돌아가기/ }).click();
+    await button("매장 전체").click();
+    await page.getByLabel("매장 선택").selectOption("north");
+    await page
+      .getByRole("button", { name: /월.*일.*월/ })
+      .first()
+      .click();
+    await expect(page.getByRole("button", { name: /직원 02.*11:00/ })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await page.screenshot({ path: test.info().outputPath("team.png") });
+    await block.click();
+    await manager.getByLabel("종료 시간").fill("16:00");
+    await action("임시저장").click();
+    await expect(manager.getByRole("button", { name: /직원 02.*16:00/ })).toBeVisible();
+    await manager.getByRole("button", { name: /직원 02.*16:00/ }).click();
+    await action("근무 취소").click();
+    await action("근무 취소").click();
+    await expect(manager.getByRole("button", { name: /취소 예정/ })).toBeVisible();
+    await action("스케줄 게시").click();
+    await action("게시 전 검사").click();
+    await action("게시 확정").click();
+    await expect(manager.getByText("스케줄을 게시했어요.")).toBeVisible();
+    await page.reload();
+    await button("다음 주").click();
+    await expect(page.getByText("게시된 근무 없음")).toHaveCount(7);
     await page.getByRole("link", { name: "내 정보" }).click();
     await button("로그아웃").click();
     await page.waitForURL(server.origin + "/login");
     await page.goto(server.origin + "/account");
     await expect(page.getByRole("heading")).toHaveText("세션이 만료됐어요");
-    await page.goto(server.origin + "/login");
-    await page.setViewportSize({ width: 1240, height: 785 });
-    await login("owner", password);
-    await page.getByRole("link", { name: "직원", exact: true }).click();
-    await page
+    await manager.getByRole("link", { name: "직원", exact: true }).click();
+    await manager
       .locator("li")
       .filter({ hasText: "직원 02" })
       .getByRole("button", { name: "근무 가능 일정" })
       .click();
-    await button("날짜 예외").click();
-    await button("근무 불가").click();
-    await button("예외 저장").click();
-    await expect(page.getByRole("alert")).toBeVisible();
-    await page.getByLabel("수정 사유").fill("테스트 협의");
-    await page.screenshot({ path: test.info().outputPath("manager.png") });
-    await button("예외 저장").click();
-    await expect(page.getByText("저장했어요.")).toBeVisible();
+    await action("날짜 예외").click();
+    await action("근무 불가").click();
+    await action("예외 저장").click();
+    await expect(manager.getByRole("alert")).toBeVisible();
+    await manager.getByLabel("수정 사유").fill("테스트 협의");
+    await manager.screenshot({ path: test.info().outputPath("manager.png") });
+    await action("예외 저장").click();
+    await expect(manager.getByText("저장했어요.")).toBeVisible();
+    await manager.close();
   } finally {
     await server.close();
   }
