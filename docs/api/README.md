@@ -9,4 +9,6 @@
 - `validate_contract.py`: local structural checks (not HTTP runtime tests)
 - `validation.txt`: actual local validation output
 
-OpenAPI is a wire design candidate; it includes a deliberately unresolved auth cookie placeholder because actual auth-poc source was not available. Better Auth native routes must be mapped before generation. The API-00 workspace contains common DTOs and health only. See api-00.md. Some user-visible flows require UX review and contract refinements (e.g. multi-shift atomic swaps). Field validation and authorization still required. No DB migration changes in v0.4.
+Run `pnpm test` at the workspace root to build the shared contracts, verify OpenAPI parity and run HTTP tests. After reviewing schema changes, run `pnpm --filter @ordo/contracts generate` and commit the regenerated `packages/contracts/src/dto.ts`. The generator reads local JSON only. Run `python3 docs/api/validate_contract.py` with jsonschema for the independent structural checks.
+
+The contract contains one implemented health operation and 110 proposed application operations. Generated Zod DTOs are available from `@ordo/contracts/dto`. They validate wire structure only. Native Better Auth cookie and route mapping still require integration tests with DB-01 before client generation. See api-00.md for scope and limits.

@@ -37,13 +37,18 @@ for path, methods in api['paths'].items():
         ids.add(oid)
         assert op['x-authorization'].strip(), oid
         assert op['x-requirements'], oid
-        assert set(op['x-requirements']) <= reqs, (oid, set(op['x-requirements']) - reqs)
-        covered.update(op['x-requirements'])
+        if path == '/health':
+            assert method == 'get' and oid == 'health' and op['security'] == []
+            assert set(op['x-requirements']) == {'OBS-01', 'MNT-01'}
+            assert set(op['responses']) == {'200'}
+        else:
+            assert set(op['x-requirements']) <= reqs, (oid, set(op['x-requirements']) - reqs)
+            covered.update(op['x-requirements'])
+            assert '401' in op['responses'] and '403' in op['responses'], oid
         parameters = op.get('parameters', [])
         keys = [(p['in'], p['name']) for p in parameters]
         assert len(keys) == len(set(keys)), oid
         assert placeholders == {p['name'] for p in parameters if p['in']=='path' and p['required']}, oid
-        assert '401' in op['responses'] and '403' in op['responses'], oid
         for header in ('If-Match', 'Idempotency-Key'):
             if ('header', header) in keys:
                 assert parameters[keys.index(('header', header))].get('required') is True, oid
@@ -59,7 +64,7 @@ for path, methods in api['paths'].items():
         for response in op['responses'].values():
             for c in response.get('content', {}).values():
                 Draft202012Validator.check_schema(c['schema'])
-        assert (op['security'] == []) == (oid in {'redeemInvitation','confirmReset'}), oid
+        assert (op['security'] == []) == (oid in {'health','redeemInvitation','confirmReset'}), oid
 
 # Validate sample DTOs through local references.
 def check(name, value):
@@ -70,7 +75,7 @@ check('ClockIn', {'storeId': 'store-a'})
 check('ClockIn', {'storeId': 'store-b', 'previousSession': {'id': 'session-1','revision':1,'confirmMissingOut':True}})
 check('ClockOut', {'storeId':'store-a','sessionId':'session-1','expectedRevision':1})
 check('ClockResult', {'event':{'id':'event-1','storeId':'store-a','eventType':'IN','occurredAt':'2026-12-14T09:30:00.000Z'},'session':{'id':'session-1','employeeId':'employee-1','storeId':'store-a','shiftRevisionId':None,'startedAt':'2026-12-14T09:30:00.000Z','endedAt':None,'status':'OPEN','revision':1,'clockInEventId':'event-1','clockOutEventId':None},'previousIncompleteSessionId':None})
-check('Error', {'error':{'code':'SHIFT_OVERLAP','messageKey':'errors.shiftOverlap','requestId':'req_123','details':[{'field':'startAt','code':'OVERLAP'}]}})
+check('Error', {'error':{'code':'SHIFT_OVERLAP','messageKey':'errors.SHIFT_OVERLAP','requestId':'00000000-0000-4000-8000-000000000001','details':[{'field':'startAt','code':'OVERLAP'}]}})
 dates = {'dateFrom': '2026-12-14', 'dateTo': '2026-12-20'}
 check('PublicationRange', dates)
 check('PublicationCheck', {'validationToken': 'synthetic-proof'})
@@ -112,4 +117,4 @@ print(f'PASS: {len(ids)} unique operations, {len(api["paths"])} paths, {len(sche
 print('PASS: path parameters, authorization declarations, security declarations, precondition response codes and 12 valid/5 invalid DTO examples.')
 print(f'Requirement mapping: {len(covered)}/{len(reqs)} functional IDs explicitly tagged; other requirements may be workflow/NFR/open-policy/native-auth concerns, not automatically covered.')
 print('IDs without explicit operation tags:', ', '.join(sorted(reqs-covered)) or 'none')
-print('LIMITS: not a full OpenAPI conformance validator, no Zod parity, no live endpoints, no DB/HTTP security or concurrency execution. Auth cookie/native routes pending actual PoC integration.')
+print('LIMITS: not a full OpenAPI conformance validator, run pnpm test separately for Zod parity, no live endpoints, no DB/HTTP security or concurrency execution. Auth cookie/native routes pending actual PoC integration.')

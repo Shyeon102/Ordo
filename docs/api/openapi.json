@@ -3,7 +3,7 @@
   "info": {
     "title": "Ordo application API (design candidate)",
     "version": "0.4.1-draft",
-    "description": "Ordo domain API only. Writes require same-origin Origin (403 ORIGIN_REJECTED) and at most 1048576 body bytes (413 PAYLOAD_TOO_LARGE). Better Auth native endpoints and cookie name must be mapped from actual auth-poc; no fabricated routes. Read conventions.md and workflows.md for cross-field and authorization rules."
+    "description": "Ordo domain API and public health check. Writes require same-origin Origin (403 ORIGIN_REJECTED) and at most 1048576 body bytes (413 PAYLOAD_TOO_LARGE). Better Auth native endpoints and cookie name must be mapped from actual auth-poc; no fabricated routes. Read conventions.md and workflows.md for cross-field and authorization rules."
   },
   "servers": [
     {
@@ -11,6 +11,48 @@
     }
   ],
   "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "x-authorization": "public",
+        "x-requirements": [
+          "OBS-01",
+          "MNT-01"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Process responds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "ok"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "operationId": "getMe",
@@ -37,7 +79,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -335,7 +380,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -483,6 +531,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -503,7 +552,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -525,7 +577,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -834,7 +888,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -844,7 +899,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -991,7 +1049,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -1001,7 +1060,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -1012,7 +1072,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -1191,7 +1254,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -1201,7 +1265,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -1350,7 +1417,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -1360,7 +1428,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -1371,7 +1440,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -1548,7 +1620,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -1882,6 +1955,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -1902,7 +1976,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -1924,7 +2001,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -2074,7 +2153,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -2372,7 +2452,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -2668,6 +2749,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -2688,7 +2770,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -2710,7 +2795,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -3019,7 +3106,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -3029,7 +3117,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -3175,7 +3266,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -3185,7 +3277,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -3196,7 +3289,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -3374,7 +3470,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -3383,6 +3480,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -3403,7 +3501,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -3425,7 +3526,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -3572,7 +3675,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -3744,7 +3848,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -3754,7 +3859,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -3764,7 +3870,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -3910,7 +4019,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -3920,7 +4030,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -3930,7 +4041,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -3941,7 +4053,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -4137,6 +4252,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -4157,7 +4273,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -4179,7 +4298,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -4490,7 +4611,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -4500,7 +4622,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -4646,7 +4771,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -4656,7 +4782,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -4667,7 +4794,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -4845,7 +4975,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -4855,7 +4986,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -4865,7 +4997,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -5011,7 +5146,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -5021,7 +5157,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -5031,7 +5168,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -5042,7 +5180,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -5221,7 +5362,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -5231,7 +5373,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -5253,7 +5396,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -5431,7 +5577,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -5441,7 +5588,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -5463,7 +5611,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -5642,7 +5793,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -5651,6 +5803,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -5671,7 +5824,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -5693,7 +5849,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -5841,7 +5999,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -5851,7 +6010,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -5873,7 +6033,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -6051,7 +6214,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -6069,6 +6233,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -6089,7 +6254,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -6111,7 +6279,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -6259,7 +6429,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -6269,7 +6440,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -6280,7 +6452,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -6460,7 +6635,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -6487,6 +6663,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -6507,7 +6684,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -6529,7 +6709,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -6679,7 +6861,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -6698,7 +6881,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -6709,7 +6893,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -6885,7 +7072,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -6904,7 +7092,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -6915,7 +7104,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -7093,7 +7285,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -7102,6 +7295,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -7122,7 +7316,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -7144,7 +7341,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -7291,7 +7490,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -7463,7 +7663,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -7473,7 +7674,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -7483,7 +7685,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -7629,7 +7834,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -7639,7 +7845,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -7649,7 +7856,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -7660,7 +7868,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -7838,7 +8049,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -7847,6 +8059,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -7867,7 +8080,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -7889,7 +8105,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -8036,7 +8254,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8208,7 +8427,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8218,7 +8438,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -8228,7 +8449,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -8374,7 +8598,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8384,7 +8609,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8394,7 +8620,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -8405,7 +8632,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -8584,7 +8814,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8594,7 +8825,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8604,7 +8836,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -8626,7 +8859,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -8806,7 +9042,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -8833,6 +9070,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -8853,7 +9091,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -8875,7 +9116,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -9026,7 +9269,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -9053,6 +9297,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -9073,7 +9318,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -9095,7 +9343,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -9261,6 +9511,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -9281,7 +9532,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -9303,7 +9557,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -9453,7 +9709,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -9625,7 +9882,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -9635,7 +9893,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -9645,7 +9904,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -9792,7 +10054,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -9802,7 +10065,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -9812,7 +10076,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -9823,7 +10088,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -9999,7 +10267,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -10009,7 +10278,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -10019,7 +10289,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -10030,7 +10301,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -10200,7 +10474,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -10210,7 +10485,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -10232,7 +10508,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -10408,7 +10687,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -10417,6 +10697,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -10437,7 +10718,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -10459,7 +10743,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -10618,7 +10904,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -10766,7 +11055,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -11262,6 +11554,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -11282,7 +11575,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -11304,7 +11600,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -11453,7 +11751,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -11498,6 +11797,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -11518,7 +11818,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -11540,7 +11843,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -11689,7 +11994,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -11699,7 +12005,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -11709,7 +12016,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -11858,7 +12168,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -11893,6 +12204,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -11913,7 +12225,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -11935,7 +12250,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -12084,7 +12401,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -12094,7 +12412,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -12104,7 +12423,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -12260,6 +12582,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -12280,7 +12603,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -12302,7 +12628,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -12612,6 +12940,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -12632,7 +12961,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -12654,7 +12986,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -12803,7 +13137,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -12813,7 +13148,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -12961,7 +13299,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -12971,7 +13310,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -12993,7 +13333,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -13162,7 +13505,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13179,6 +13523,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -13199,7 +13544,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -13221,7 +13569,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -13371,7 +13721,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13381,7 +13732,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -13391,7 +13743,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -13540,7 +13895,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13550,7 +13906,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13560,7 +13917,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -13582,7 +13940,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -13761,7 +14122,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13771,7 +14133,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -13793,7 +14156,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -13971,7 +14337,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13981,7 +14348,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -13991,7 +14359,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -14013,7 +14382,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -14192,7 +14564,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -14201,6 +14574,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -14221,7 +14595,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -14243,7 +14620,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -14392,7 +14771,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -14402,7 +14782,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -14424,7 +14805,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -14603,7 +14987,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -14613,7 +14998,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -14623,7 +15009,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -14645,7 +15032,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -14824,7 +15214,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -14834,7 +15225,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -14844,7 +15236,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -15004,7 +15399,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -15153,7 +15551,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -15172,7 +15571,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -15322,7 +15724,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -15341,7 +15744,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -15363,7 +15767,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -15541,7 +15948,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -15560,7 +15968,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -15582,7 +15991,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -15760,7 +16172,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -15779,7 +16192,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -15801,7 +16215,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -15979,7 +16396,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -15998,7 +16416,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -16020,7 +16439,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -16198,7 +16620,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -16216,6 +16639,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -16236,7 +16660,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -16258,7 +16685,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -16407,7 +16836,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -16426,7 +16856,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -16435,6 +16866,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -16455,7 +16887,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -16477,7 +16912,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -16627,7 +17064,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -16646,7 +17084,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -16797,6 +17236,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -16817,7 +17257,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -16839,7 +17282,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -17149,7 +17594,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -17159,7 +17605,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -17308,7 +17757,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -17317,6 +17767,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -17337,7 +17788,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -17359,7 +17813,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -17510,7 +17966,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -17663,6 +18120,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -17683,7 +18141,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -17705,7 +18166,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -17854,7 +18317,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -18166,7 +18630,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -18461,7 +18928,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -18760,7 +19230,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -18938,6 +19409,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -18958,7 +19430,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -18980,7 +19455,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -19148,7 +19625,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -19296,7 +19776,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -19314,6 +19795,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 2048
             }
           },
@@ -19334,7 +19816,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -19356,7 +19841,9 @@
                         "nextCursor": {
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             },
                             {
                               "type": "null"
@@ -19507,7 +19994,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -19517,7 +20005,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -19528,7 +20017,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -19707,7 +20199,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           }
         ],
@@ -19717,7 +20210,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "For versioned resources; scope-specific opaque validator."
               }
@@ -19867,7 +20363,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -19877,7 +20374,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           }
@@ -20062,7 +20560,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -20072,7 +20571,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -20101,7 +20601,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -20280,7 +20783,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128
+              "maxLength": 128,
+              "pattern": "^\\S+$"
             }
           },
           {
@@ -20290,7 +20794,8 @@
             "schema": {
               "type": "string",
               "minLength": 3,
-              "maxLength": 260
+              "maxLength": 260,
+              "pattern": "^\"[!#-~]+\"$"
             },
             "description": "Opaque quoted ETag obtained from the corresponding current read. No wildcard."
           },
@@ -20319,7 +20824,10 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 260,
+                  "pattern": "^\"[!#-~]+\"$"
                 },
                 "description": "New validator when response represents the same resource; otherwise re-fetch."
               }
@@ -20490,15 +20998,60 @@
             "type": "object",
             "properties": {
               "code": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "INVALID_JSON",
+                  "PAYLOAD_TOO_LARGE",
+                  "UNSUPPORTED_MEDIA_TYPE",
+                  "INTERNAL_ERROR",
+                  "CONFLICT",
+                  "BAD_REQUEST",
+                  "AUTH_REQUIRED",
+                  "INVALID_CREDENTIALS",
+                  "TOKEN_INVALID",
+                  "FORBIDDEN",
+                  "ORIGIN_REJECTED",
+                  "NETWORK_NOT_ALLOWED",
+                  "NETWORK_AMBIGUOUS",
+                  "RESOURCE_NOT_FOUND",
+                  "USERNAME_CONFLICT",
+                  "MEMBERSHIP_CONFLICT",
+                  "EMPLOYEE_INACTIVE",
+                  "SHIFT_OVERLAP",
+                  "AVAILABILITY_CONFLICT",
+                  "OPEN_SESSION_EXISTS",
+                  "SESSION_CHANGED",
+                  "SESSION_STORE_MISMATCH",
+                  "NO_OPEN_SESSION",
+                  "IDEMPOTENCY_KEY_REUSED",
+                  "CONCURRENT_WRITE",
+                  "INVALID_STATE",
+                  "REQUEST_ALREADY_REVIEWED",
+                  "PERIOD_LOCKED",
+                  "CLOSING_BLOCKED",
+                  "REPORT_NOT_READY",
+                  "NO_DRAFT_CHANGES",
+                  "STALE_VERSION",
+                  "VALIDATION_FAILED",
+                  "INVALID_INTERVAL",
+                  "INVALID_LOCAL_TIME",
+                  "POLICY_UNRESOLVED",
+                  "AVAILABILITY_UNSET",
+                  "PRECONDITION_REQUIRED",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "EXPORT_BUSY",
+                  "PUSH_UNAVAILABLE"
+                ]
               },
               "messageKey": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^errors\\.[A-Z_]+$"
               },
               "requestId": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 128
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
               },
               "details": {
                 "type": "array",
@@ -20543,8 +21096,9 @@
             "properties": {
               "currentVersion": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 256
+                "minLength": 3,
+                "maxLength": 260,
+                "pattern": "^\"[!#-~]+\"$"
               }
             },
             "required": [],

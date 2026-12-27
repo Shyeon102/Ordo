@@ -13,12 +13,12 @@
 
 | 작업 | 소유 경로와 입력 | 완료 기준 |
 |---|---|---|
-| API-00 후속 | apps/api, packages/contracts, docs/api. IAM-07/10, SEC-02, DAT-01 | 기존 health·검증기 재사용. 요청 본문 한도와 Origin 검증, 인증 어댑터 경계, ETag 428/412, 재시도 충돌 409, 안전한 오류 파서와 도메인 코드, Zod/OpenAPI 일치 검사. 미구현 경로 404 유지. 실제 Worker에서 검증한다. |
+| API-00 공통 기반 완료 | apps/api, packages/contracts, docs/api. IAM-07/10, SEC-02, DAT-01 | 기존 health·검증기 재사용. 요청 본문 한도와 Origin 검증, 인증 어댑터 경계, ETag 428/412, 재시도 충돌 409, 안전한 오류 파서와 도메인 코드, Zod/OpenAPI 일치 검사. 미구현 경로 404 유지. 로컬 Worker에서 검증했다. 실제 Better Auth 및 DB 연결 검증은 API-01에 남는다. |
 | WEB-00 | apps/web, packages/i18n. IAM-01/07, I18N-01/02, NTF-04 | React/Vite, Router, Query, i18next, Tailwind와 shadcn/ui 설정. ko/fr/en 언어 변경과 접근 가능한 폼, 인증 대기·만료·권한 거부 화면. 로컬 health 요청에서 같은 출처, no-store, 오류 및 요청 ID 확인. 업무 성공 모의 응답은 테스트에서만 사용한다. |
 | UI-00 | WEB-00에서 앱 구조 확정 후 apps/web/src/ui 전담. AUTH-01/02, EMP-01/11/14 | 기존 모바일 헤더·탭, 데스크톱 메뉴, 입력·버튼·상태 재사용. 390×810, 1240×785와 좁은 화면에서 키보드·긴 프랑스어·줄바꿈 검수. 디자인 피드백은 해당 요소에 반영한다. |
 | QA-00 | tests 및 CI. AC-01–07, AC-26 | 깨끗한 설치에서 타입·테스트·빌드와 두 Python 검사 재현. 웹 진입점이 생기면 Playwright로 첫 로그인·권한 거부·기간 예외를 합성 데이터로 검사한다. 외부 발송 및 배포 단계는 제외한다. |
 
-API-00과 WEB-00은 독립 착수 가능하다. 공용 DTO는 API-00이 관리한다. WEB-00에서 직접 DB를 참조하지 않는다. 개발용 인증 대체 경로를 공개 앱에 추가하지 않는다.
+WEB-00은 DB-01 통합 전에 착수할 수 있다. 공용 DTO는 API-00이 관리한다. WEB-00에서 직접 DB를 참조하지 않는다. 개발용 인증 대체 경로를 공개 앱에 추가하지 않는다.
 
 ## DB-01 통합 준비
 

@@ -1,3 +1,11 @@
+# 2026-12-15 · API-00 공통 기반 완료 및 계약 검증
+
+- MNT-01, DAT-01, OBS-01, I18N-01. 선행 PR #4의 b6e1ce1에서 분기했다. 커밋은 `git log --oneline b6e1ce1..codex/api-00-contract-parity`로 확인한다.
+- packages/contracts/{package.json,scripts/generate.mjs,src/dto.ts,src/index.ts,test/parity.test.mjs}에 OpenAPI 기반 Zod DTO 92개와 타입, 생성물 및 구조 일치 검사 추가. 목록 커서를 1–2048자로 통일했다. docs/api/{README.md,api-00.md,conventions.md,endpoints.md,openapi.json,validate_contract.py,validation.txt}, docs/development/foundation.md, PROGRESS.md에 health와 ID·ETag·오류 계약, 작업 범위를 반영했다.
+- pnpm install --frozen-lockfile, pnpm --filter @ordo/contracts generate, pnpm typecheck, pnpm test(계약 7/7 및 API 83/83), pnpm build 통과. 비교 과정에서 Notification.params의 문자열 키 표현과 기간 예외의 필수 쿼리 두 개를 구분해 검증하도록 수정했다.
+- docs/api/validate_contract.py 통과(111개 작업, 84개 경로, 92개 DTO, 기능 ID 69/69). docs/database/tests/test_reference_schema.py 14/14 통과. 로컬 Miniflare에 빌드된 앱을 연결해 health 200과 미구현 110개 작업의 JSON 404, 요청 ID 및 no-store를 확인했다.
+- 구조 검증과 업무 동작 검증은 별개다. 실제 인증 쿠키와 세션, 권한·DB 원자성, 원격 Worker 및 D1은 미검증이다. WEB-00은 시작 가능하다. API-01에서 DB-01과 실제 인증 어댑터를 연결해 업무별 검증을 진행한다.
+
 # 2026-12-15 · API-00 인증 어댑터와 공통 오류 처리
 
 - IAM-07/10, SEC-02, PRV-01, OBS-01, I18N-01. PR #1~3 병합 후 main 3ece9d3에서 분기했다. 커밋은 `git log --oneline 3ece9d3..codex/api-00-session-errors`로 확인한다.

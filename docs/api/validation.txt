@@ -1,5 +1,5 @@
-PASS: 110 unique operations, 83 paths, 92 JSON Schema DTOs; all local references and requirement IDs resolve.
+PASS: 111 unique operations, 84 paths, 92 JSON Schema DTOs; all local references and requirement IDs resolve.
 PASS: path parameters, authorization declarations, security declarations, precondition response codes and 12 valid/5 invalid DTO examples.
 Requirement mapping: 69/69 functional IDs explicitly tagged; other requirements may be workflow/NFR/open-policy/native-auth concerns, not automatically covered.
 IDs without explicit operation tags: none
-LIMITS: not a full OpenAPI conformance validator, no Zod parity, no live endpoints, no DB/HTTP security or concurrency execution. Auth cookie/native routes pending actual PoC integration.
+LIMITS: not a full OpenAPI conformance validator, run pnpm test separately for Zod parity, no live endpoints, no DB/HTTP security or concurrency execution. Auth cookie/native routes pending actual PoC integration.
