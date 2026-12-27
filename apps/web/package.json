@@ -1,0 +1,42 @@
+{
+  "name": "@ordo/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run src",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "5.3.2",
+    "@ordo/contracts": "workspace:*",
+    "@ordo/i18n": "workspace:*",
+    "@tanstack/react-query": "5.108.9",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "i18next": "27.2.16",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.4",
+    "react-router": "7.18.8",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@hono/node-server": "2.1.13",
+    "@ordo/api": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "4.1.12"
+  }
+}

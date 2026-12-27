@@ -1,3 +1,11 @@
+# 2026-12-21 · WEB-00 반응형 인증 화면
+
+- AUTH-01~04, IAM-01/07/08, ELM-02, I18N-01/02, NTF-04, DD-19. 선행 PR #8 기준 변경 커밋과 파일은 `git log --stat 3184a07..codex/web-00-auth`로 확인한다.
+- apps/web에 React 기반 로그인·초대·비밀번호 재설정과 세션 상태, 전역 흑백 색상, 공통 폼, 같은 출처 API 클라이언트와 테스트를 추가했다. packages/i18n에는 한국어·프랑스어·영어를 추가했다. 루트 package.json, pnpm-lock.yaml, .gitignore, README.md, docs/development/foundation.md, docs/design/DESIGN_DECISIONS.md와 이 기록을 갱신했다.
+- R1 로그인과 초대 화면을 390×810에서 대조했다. 넓은 화면은 최대 420px 중앙 정렬을 적용했다. 매장·직원 예시는 계정 설정 안내로 대체했다.
+- pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 126/126(계약 7, API 83, 로컬 D1 31, 웹 5) 통과. 기존 Cloudflare 테스트 풀 이름 변경 경고가 있다. ORDO_CHROME_CHANNEL=chrome pnpm test:web 11/11 통과. 같은 탭에서 재설정 링크 교체 및 로컬 POST 오류를 수정하고 재검증했다. 320·390·768·1240px, 긴 프랑스어, 키보드, 테마 변경, health 응답과 오류 처리를 확인했다.
+- API-00 health 외 실제 인증, 실기기 Safari, 현장 검증은 남았다. UI-00에서 직원·관리자 공통 내비게이션을 만들고 API-01에서 실제 인증과 권한별 이동을 연결한다.
+
 # 2026-12-21 · DB-01 패키지 통합
 
 - IAM-07/10, ELM-02, SEC-02, DAT-01, ATT-04, MNT-01. 선행 PR #7의 ff64535 기준. 변경 커밋과 파일은 `git log --stat ff64535..codex/db-01-integration`으로 확인한다.

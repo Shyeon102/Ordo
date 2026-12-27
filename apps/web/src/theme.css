@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "@fontsource-variable/noto-sans-kr";
+
+:root {
+  --primary: #242424;
+  --primary-foreground: #fff;
+  --secondary: #fff;
+  --secondary-foreground: #171717;
+
+  --background: #f6f6f6;
+  --foreground: #171717;
+  --card: #fff;
+  --muted-foreground: #525252;
+  --border: #d9d9d9;
+  --ring: var(--primary);
+  --radius: 8px;
+}
+
+@theme inline {
+  --font-sans: "Noto Sans KR Variable", sans-serif;
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body {
+    @apply bg-background font-sans text-foreground;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  button, select { cursor: pointer; }
+  button:disabled { cursor: wait; }
+  h1 { font-size: 32px; font-weight: 700; line-height: 38px; }
+  p { color: var(--muted-foreground); font-size: 13px; line-height: 16px; }
+  input::placeholder { color: var(--foreground); opacity: 1; }
+  input:focus::placeholder { color: var(--muted-foreground); }
+}
+
+@layer components {
+  .shell {
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    @apply border rounded-[14px] md:rounded-none md:border-0;
+  }
+  .topbar {
+    padding-top: calc(12px + env(safe-area-inset-top));
+    @apply flex items-center justify-between bg-card border-y px-5 pb-3 rounded-t-[13px] md:rounded-none md:px-[30px];
+  }
+  .stack { @apply flex flex-col gap-[13px]; }
+  .panel { @apply flex flex-col gap-3 rounded-xl border bg-card p-4; }
+  .field {
+    @apply flex flex-col gap-[5px] rounded-lg border bg-background px-[13px] py-[10px] font-medium;
+  }
+  .field:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .field input { @apply min-w-0 w-full outline-none text-[15px] leading-[18px]; }
+  @supports (-webkit-touch-callout: none) {
+    .field input { font-size: 16px; }
+  }
+}
+
+.topbar label:focus-within { outline: 2px solid var(--ring); outline-offset: 3px; }

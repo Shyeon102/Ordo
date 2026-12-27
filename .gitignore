@@ -5,3 +5,5 @@ node_modules/
 dist/
 .wrangler/
 __pycache__/
+apps/web/test-results/
+apps/web/playwright-report/
