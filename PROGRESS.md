@@ -1,3 +1,9 @@
+# 2026-12-16 · DB-01 원격 테스트 전용 검증
+
+- DAT-01, ATT-04, SCH-05/06, MCL-01~03, PERF-02. DB-01 bb733d0 기준. 변경 파일은 PROGRESS.md와 [D1 실행 기록](docs/database/tests/remote-d1-2026-12-16.md)이다. 커밋 목록은 `git log --oneline e9f8fd8..codex/db-01-disposable-test`로 확인한다.
+- 격리 원격 D1에서 신규 설치·Time Travel 복원·가상 계정 업그레이드, 0행 및 후반 오류 롤백, 동시 출근 10건 중 1건 저장, 마감 잠금·재개방, 최대 500건 게시 및 마지막 항목 오류 시 전량 롤백을 확인했다. 테스트 DB 삭제 후 동일 ID 재조회에서 7404를 확인했다.
+- 테스트 결과 기록만 변경했다. 제품 배포와 DB-01 병합은 수행하지 않았다. 500건 게시의 읽기 231,757행은 추가 검토 대상이다. 앱 Worker CPU·지속 부하·실매장 동작 및 운영 한도는 미검증이다.
+
 # 2026-12-16 · DB-01 로컬 통합 검증
 
 - ELM-02, IAM-07/10, SEC-02, DAT-01. API ebb1489와 DB bb733d0의 격리 사본. 변경 파일은 docs/database/tests/api-db.local.mjs, [재현 문서](docs/database/tests/local-integration.md), PROGRESS.md다. 커밋은 `git log --oneline ebb1489..codex/db-01-local-verification`으로 확인한다.
