@@ -10,7 +10,7 @@ export default defineConfig({
     viewport: { width: 390, height: 810 },
   },
   webServer: {
-    command: "pnpm dev --host 127.0.0.1 --port 5189 --strictPort",
+    command: "pnpm build && pnpm preview --host 127.0.0.1 --port 5189 --strictPort",
     url: baseURL + "/api/v1/health",
   },
 });

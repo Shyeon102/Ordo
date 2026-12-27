@@ -2,6 +2,7 @@
 @import "@fontsource-variable/noto-sans-kr";
 
 :root {
+  --selected: #f0f0f0;
   --primary: #242424;
   --primary-foreground: #fff;
   --secondary: #fff;
@@ -18,6 +19,7 @@
 
 @theme inline {
   --font-sans: "Noto Sans KR Variable", sans-serif;
+  --color-selected: var(--selected);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -70,4 +72,37 @@
   }
 }
 
-.topbar label:focus-within { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+
+@layer components {
+  .workspace {
+    @apply flex flex-col rounded-[14px] border;
+    height: 100dvh;
+  }
+  .workspace main {
+    @apply mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-5 py-[18px];
+  }
+  h2 { @apply text-[15px] leading-[18px] font-bold; }
+  .workspace nav, .mobile-actions { @apply flex gap-1; }
+  .menu-link {
+    @apply inline-flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-lg px-1 text-center text-[13px] font-medium text-muted-foreground hover:bg-selected;
+  }
+  .menu-link[aria-current] { @apply bg-selected font-bold text-foreground; }
+  .tabs {
+    @apply shrink-0 border-y bg-card px-3 pt-2.5 rounded-b-[13px];
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .mobile-actions { @apply flex-wrap; }
+  .workspace aside, .desktop-actions, .desktop-store { display:none; }
+  @media (min-width: 48rem) {
+    .manager { @apply grid grid-cols-[184px_minmax(0,1fr)] grid-rows-1 overflow-hidden rounded-xl; }
+    .manager .mobile-head, .manager .tabs, .manager .mobile-actions { display:none; }
+    .manager aside { @apply flex flex-col gap-4 overflow-y-auto border-r bg-card px-4 py-[22px]; }
+    .manager aside p { @apply text-xs mb-0.5; }
+    .manager aside nav { @apply flex-col gap-[5px]; }
+    .manager main { @apply max-w-none px-[30px] py-[26px]; }
+    .desktop-actions { @apply flex max-w-[55%] items-center gap-2; }
+    .desktop-actions a { @apply shrink-0; }
+    .desktop-store { display:inline; }
+  }
+}

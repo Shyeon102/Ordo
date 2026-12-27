@@ -1,3 +1,11 @@
+# 2026-12-21 · UI-00 반응형 내비게이션
+
+- AUTH-01/02, EMP-01/11/14 공통 요소, ADM-01/03, ORG-01, I18N-01/02. 선행 PR #9 기준 커밋과 변경 파일은 `git log --stat 014ad50..codex/ui-00-navigation`에서 확인한다.
+- apps/web/src/ui/{header,workspace}.tsx, app.tsx, lib/api.ts, theme.css에서 공통 헤더·상태, 역할별 메뉴·모드 전환과 매장 선택을 구현했다. packages/i18n/src/{ko,fr,en}.ts, apps/web/{README.md,playwright.config.ts,test/navigation.spec.ts}, docs/design/DESIGN_DECISIONS.md와 이 기록을 갱신했다.
+- Figma 플러그인 호출 한도 때문에 브라우저에서 R1 원본을 확인했다. 48rem 관리자 분기점과 모바일 추가 링크는 구현 제안이다. 개발 서버와의 충돌을 피하도록 Playwright에서 빌드된 앱을 preview로 검증한다.
+- pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 126/126(계약 7, API 83, 로컬 D1 31, 웹 5), ORDO_CHROME_CHANNEL=chrome pnpm test:web 18/18 통과. Chrome에서 합성 계정으로 모드별 매장 분리, 권한 없는 직접 접근, 재시도 및 세션 만료, 키보드와 프랑스어, 320·390·768·1240px을 확인했다. 기존 Cloudflare 테스트 풀 이름 변경과 터미널 색상 설정 경고가 있다.
+- API-01에서 실제 인증·세션과 서버 권한·매장 범위 검증을 연결한다. 업무 데이터와 출퇴근 동작, 모바일 Safari 및 현장 검증은 남았다. 운영 DB 접근과 배포는 수행하지 않았다.
+
 # 2026-12-21 · WEB-00 반응형 인증 화면
 
 - AUTH-01~04, IAM-01/07/08, ELM-02, I18N-01/02, NTF-04, DD-19. 선행 PR #8 기준 변경 커밋과 파일은 `git log --stat 3184a07..codex/web-00-auth`로 확인한다.
