@@ -1,3 +1,4 @@
+import { registerTemplates } from "./templates.js";
 import { registerSchedule } from "./schedule.js";
 import { registerAvailability } from "./availability.js";
 import { identity } from "./profile.js";
@@ -152,5 +153,6 @@ export function createIdentityApi(config: IdentityConfig) {
   });
   registerAvailability(app, access, db);
   registerSchedule(app, access, db, secret);
+  registerTemplates(app, access, db);
   return app;
 }

@@ -1,3 +1,25 @@
+# 2026-12-27 · [API-02E] 근무 시간 템플릿과 고정 스케줄 일괄 적용
+
+## 목적과 범위
+SHT-01·02, SCH-04·06, ADM-14·15·18·19. 근무 시간 템플릿을 선택해 복사하고 주간 배정 패턴을 저장한 뒤 선택한 주에 임시저장하는 흐름을 구현했다. 하나의 기능 단위로 기존 API 계약과 웹을 함께 연결했다.
+
+## 구현 및 검토 사항
+- apps/api/src/templates.ts, identity.ts, schedule.ts, schedule-validation.ts에서 매장별 시간·주간 템플릿 목록과 상세, 생성, 교체, 적용 등 9개 경로를 구현했다. 조회는 schedule.read, 관리는 schedule.template.manage, 적용은 schedule.write 및 매장 범위를 검사한다.
+- 시간 정보는 배정 시 복사하고 조정할 수 있다. 유형 비활성화는 기존 배정에 영향을 주지 않는다. 주간 배정은 월요일 기준이며 야간 종료, 파리 서머타임, 직원 소속, 가능 일정, 패턴 내부 및 타 매장 중복을 검사한다. 주간 ETag와 재시도 키를 사용하고 D1 배치 한 번으로 초안, 감사 로그, 성공 기록을 확정한다. 기존 근무를 덮어쓰거나 자동 게시하지 않는다.
+- apps/web/src/lib/{templates,schedule}.ts와 apps/web/src/ui/{templates,admin-schedule,shift-editor}.tsx에 목록·편집·주간 복사·날짜별 미리보기와 적용을 추가했다. packages/i18n/src/{ko,en,fr}.ts와 PROGRESS.md를 갱신했다. Figma 플러그인 호출 한도로 ADM-18·19 원본은 Chrome에서 확인했다. 목업의 직무 및 정렬 순서 항목은 v0.4 계약에 따라 제외했다.
+
+## 검증
+pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 통과. 계약 7개, 로컬 D1 58개, API 83개, 웹 8개로 총 156개다. ORDO_CHROME_CHANNEL=chrome pnpm test:web 23개 통과. 기존 Cloudflare 테스트 풀 이름 변경 경고가 있다.
+
+- packages/database/test/identity-flow.test.mjs에서 권한·매장 격리, 비활성화, 재시도, 버전 충돌, 야간 및 DST, 내부 중복과 배치 실패 시 전체 롤백을 확인했다.
+- apps/web/test/templates.spec.mjs에서 시간 복사 후 수정, 주간 저장과 배정 제거, 동일 주 중복 차단, 다음 주 초안 적용 및 320px 화면을 확인했다.
+
+## 남은 검증 및 후속 작업
+최대 500건의 원격 D1 처리량, 실제 직원 기기 및 매장 운영은 미검증이다. 실제 푸시와 배포는 실행하지 않았다. 다음은 게시 이력 목록과 실제 사용 피드백 반영이다. 임시 미리보기 실행 도구는 저장소 변경에 포함하지 않았다.
+
+## 의존성과 병합 순서
+#18의 codex/api-02-schedule-web b489d7b에서 분기했다. git log --stat b489d7b..codex/api-02-templates로 커밋을 확인한다. #17, #18 순으로 먼저 병합한 뒤 main 대상의 변경분을 다시 확인하고 사용자가 병합한다.
+
 # 2026-12-27 · [API-02D] 관리자 스케줄 편집·게시와 직원 공개 일정 웹 연결
 
 ## 목적과 범위

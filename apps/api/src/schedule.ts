@@ -36,9 +36,9 @@ const store = z.strictObject({ storeId: idSchema });
 const detail = store.extend({ shiftId: idSchema });
 const query = paginationQuerySchema.extend(PublicationRangeSchema.shape);
 const base = "/api/v1/stores/:storeId";
-type Context = Actor & { storeId: string };
-type Permission = "schedule.read" | "schedule.write" | "schedule.publish";
-async function authorize(db: D1Database, ctx: Context, key: Permission, roster = false) {
+export type Context = Actor & { storeId: string };
+type Permission = "schedule.template.manage" | "schedule.read" | "schedule.write" | "schedule.publish";
+export async function authorize(db: D1Database, ctx: Context, key: Permission, roster = false) {
   const { version } = await readVersion(db, ctx.organizationId);
   const me = await identity(db, ctx);
   if (roster && me.employeeStoreIds.includes(ctx.storeId)) return version;
@@ -53,7 +53,7 @@ async function authorize(db: D1Database, ctx: Context, key: Permission, roster =
     throw new ApiError("RESOURCE_NOT_FOUND");
   return version;
 }
-function scheduleScope(ctx: Context, range: PublicationRange) {
+export function scheduleScope(ctx: Context, range: PublicationRange) {
   dates(range);
   return { ...ctx, resource: "schedule", selector: { storeId: ctx.storeId, ...range } };
 }
@@ -65,7 +65,7 @@ async function one(db: D1Database, ctx: Context, shiftId: string) {
   if (!row) throw new ApiError("RESOURCE_NOT_FOUND");
   return row;
 }
-function page<T extends { id: string }>(
+export function page<T extends { id: string }>(
   rows: T[],
   etag: string,
   { limit = 50, cursor }: { limit?: number; cursor?: string },

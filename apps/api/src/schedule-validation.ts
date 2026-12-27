@@ -134,6 +134,21 @@ export async function validateResult(db: D1Database, target: Target, selected: S
     if (localDate(start) !== s.localDate) throw new ApiError("INVALID_LOCAL_TIME");
     return [{ id: s.id, employee: r.employeeId, start, end }];
   });
+  await validateAssignments(
+    db,
+    target,
+    active,
+    selected.map((s) => s.id),
+    publishing,
+  );
+}
+export async function validateAssignments(
+  db: D1Database,
+  target: Target,
+  active: { employee: string; start: number; end: number }[],
+  excluded: string[],
+  publishing: boolean,
+) {
   const groups = new Map<string, typeof active>();
   for (const row of active) {
     const group = groups.get(row.employee) ?? [];
@@ -163,12 +178,7 @@ export async function validateResult(db: D1Database, target: Target, selected: S
  JOIN shifts s ON s.id=r.shift_id WHERE s.organization_id=? AND r.kind='ASSIGNED' AND s.id NOT IN (SELECT value FROM json_each(?))
  AND (r.id=coalesce(s.draft_revision_id,s.published_revision_id) OR (?=1 AND r.id=s.published_revision_id)) LIMIT 1`,
     )
-    .bind(
-      JSON.stringify(active),
-      target.organizationId,
-      JSON.stringify(selected.map((s) => s.id)),
-      Number(publishing),
-    )
+    .bind(JSON.stringify(active), target.organizationId, JSON.stringify(excluded), Number(publishing))
     .first();
   if (overlap) throw new ApiError("SHIFT_OVERLAP");
 }
