@@ -172,3 +172,15 @@ export async function publish(
   });
   return (await read(res, successSchema(PublicationSchema))).data;
 }
+
+export type HistoryPage = { cursor?: string; etag?: string };
+export async function publicationHistory(id: string, page: HistoryPage, signal: AbortSignal) {
+  const params = new URLSearchParams({ limit: "20" });
+  if (page.cursor) params.set("cursor", page.cursor);
+  const res = await request(`${base(id)}/schedule/publications?${params}`, undefined, signal);
+  const etag = tag(res);
+  if (page.etag && page.etag !== etag) throw new ApiFailure(412);
+  const { data, meta } = await read(res, paginatedSchema(PublicationSchema));
+  if (data.some((row) => row.storeId !== id)) throw new ApiFailure(200);
+  return { data, next: meta.nextCursor ? { cursor: meta.nextCursor, etag } : undefined };
+}

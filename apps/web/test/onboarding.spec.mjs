@@ -114,6 +114,9 @@ test("real D1 onboarding, availability, private drafts, employee schedule and ca
     await action("로그인").click();
     await manager.getByRole("link", { name: "주간 스케줄" }).click();
     await manager.getByRole("combobox", { name: "매장 선택" }).selectOption("north");
+    await action("게시 이력").click();
+    await expect(manager.getByText("아직 게시한 스케줄이 없어요.")).toBeVisible();
+    await manager.getByRole("button", { name: /스케줄로 돌아가기/ }).click();
     await action("다음 주").click();
     await manager
       .getByRole("button", { name: /월.*일.*월/ })
@@ -177,6 +180,18 @@ test("real D1 onboarding, availability, private drafts, employee schedule and ca
     await action("게시 전 검사").click();
     await action("게시 확정").click();
     await expect(manager.getByText("스케줄을 게시했어요.")).toBeVisible();
+    await action("게시 이력").click();
+    const history = manager.getByRole("list", { name: "게시 이력" });
+    await expect(history.getByText("변경된 근무 1건")).toHaveCount(2);
+    const timestamps = await history.locator("time").evaluateAll((nodes) => nodes.map((node) => node.dateTime));
+    expect(Date.parse(timestamps[0])).toBeGreaterThanOrEqual(Date.parse(timestamps[1]));
+    const viewport = manager.viewportSize();
+    await manager.setViewportSize({ width: 320, height: 750 });
+    expect(await manager.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await manager.setViewportSize(viewport);
+    await manager.getByRole("button", { name: /스케줄로 돌아가기/ }).click();
+    await expect(page.getByRole("button", { name: "게시 이력" })).toHaveCount(0);
+    expect((await page.request.get(server.origin + "/api/v1/stores/north/schedule/publications")).status()).toBe(403);
     await page.reload();
     await button("다음 주").click();
     await expect(page.getByText("게시된 근무 없음")).toHaveCount(7);

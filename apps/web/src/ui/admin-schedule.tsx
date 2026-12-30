@@ -1,3 +1,4 @@
+import { PublicationHistory } from "./publication-history";
 import { Templates } from "./templates";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ function Board({ store, me, actions }: Props & { store: Store }) {
   const [templates, setTemplates] = useState<"time" | "fixed">();
   const manage = me.permissions.includes("schedule.template.manage");
   const [edit, setEdit] = useState<Edit>();
+  const [history, setHistory] = useState(false);
   const [review, setReview] = useState(false);
   const [notice, setNotice] = useState<"avSaved" | "schDone" | "tplDraft">();
   const range = period(date, monthly);
@@ -39,7 +41,7 @@ function Board({ store, me, actions }: Props & { store: Store }) {
     queryFn: ({ signal }) => adminRows(store.id, range, signal),
     retry: false,
     gcTime: 0,
-    enabled: !edit && !review && !templates,
+    enabled: !edit && !review && !templates && !history,
   });
   const people = useQuery({
     queryKey: ["schedule-staff", me.userId, store.id],
@@ -55,6 +57,8 @@ function Board({ store, me, actions }: Props & { store: Store }) {
     setDate(d);
     if (period(d, monthly).dateFrom === range.dateFrom) void list.refetch();
   }
+  if (history)
+    return <PublicationHistory store={store} userId={me.userId} close={() => setHistory(false)} />;
   if (templates)
     return (
       <Templates
@@ -100,6 +104,9 @@ function Board({ store, me, actions }: Props & { store: Store }) {
           <p className="mt-1">{store.name} · Europe/Paris</p>
         </div>
         {actions}
+        <Button variant="secondary" onClick={() => setHistory(true)}>
+          {t("schHistory")}
+        </Button>
         {canAdd && <Button onClick={() => setEdit({ date })}>{t("schNew")}</Button>}
       </div>
       {people.isError && <Failure error={people.error} retry={() => void people.refetch()} />}
