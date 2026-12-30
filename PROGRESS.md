@@ -1,3 +1,24 @@
+# 2026-12-27 · [API-02F] 매장별 스케줄 게시 이력
+
+## 목적과 범위
+SCH-02·05, ADM-21. 관리자가 선택한 매장에서 최초 게시 및 재게시 내역을 확인하도록 주간·월간 편집 화면에 게시 이력을 연결했다. 일정 편집 날짜와 보기 방식은 돌아왔을 때 유지한다.
+
+## 변경 내용과 판단
+- apps/web/src/ui/admin-schedule.tsx, publication-history.tsx에 읽기 전용 목록을 추가했다. 매장의 전체 이력을 최신순으로 조회한다. 연도를 포함한 근무 기간, 파리 현지 게시 시각, 변경 근무 수를 표시한다. 계약에서 제공하지 않는 게시자나 과거 근무 상세는 추정하지 않는다.
+- apps/web/src/lib/schedule.ts에서 기존 GET /api/v1/stores/{storeId}/schedule/publications 응답을 검증한다. 사용자·매장별로 조회를 분리하고 20건씩 요청한다. 매장 불일치와 ETag 변경 시 페이지 병합을 차단한다. 재시도하면 첫 페이지부터 다시 조회한다.
+- packages/i18n/src/{ko,en,fr}.ts에 문구를 추가했다. 기존 schedule.read 권한과 서버 검증을 유지한다. API·DB·의존성 변경은 없다.
+- apps/web/test/onboarding.spec.mjs에서 로컬 D1 빈 목록, 게시와 취소 재게시 순서 및 건수, 직원 화면과 API 403, 320px 가로 넘침을 확인했다. apps/web/test/publication-history.spec.mjs에서 페이지 만료와 버전 변경 복구를 모의 응답으로 검증했다.
+
+## 검증
+pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test 성공. 계약 7건, DB 58건, API 83건, 웹 8건 총 156건 통과.
+ORDO_CHROME_CHANNEL=chrome pnpm test:web 최종 25건 통과. 최초 타입 검사에서 매장 미선택 화면의 잘못된 버튼을 제거했고 신규 테스트의 모바일 메뉴 선택자를 수정한 뒤 재검증했다.
+
+## 미검증과 다음 작업
+실기기, 원격 D1 대량 이력 성능, 실제 알림은 미검증이다. 기존 API는 서버에서 전체 이력을 읽은 뒤 페이지를 나눈다. 장기 운영 전 부하 확인이 필요하다. 다음은 API-03 근태의 공개 일정 연동과 출퇴근 검증이다.
+
+## 의존성과 병합 순서
+#17 → #18 → #19 → #20 → 이 PR. #20의 codex/local-demo-accounts 82c4dc2 기준이다. 선행 병합 후 main과 차이를 다시 확인하고 사용자가 병합한다. 커밋은 git log --stat 82c4dc2..codex/api-02-publication-history로 확인한다.
+
 # 2026-12-27 · [QA] 로컬 고정 테스트 계정
 
 ## 목적과 범위
