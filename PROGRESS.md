@@ -1,3 +1,29 @@
+# 2026-12-31 · [API-03] 출퇴근과 근태 정정
+
+## 목적과 요구사항
+ATT-01~06, EXC-01~07, EMP-18~21, ADM-22~27 관련 기능을 기존 직원 홈과 관리자 매장 현황에 연결했다. 공개 스케줄, 실근무, 정정 이력을 분리한다. 기존 API v0.4의 근태·예외·정정 19개 경로를 구현했다. 공용 계약·DB 마이그레이션·의존성 변경은 없다.
+
+## 변경 범위와 주요 결정
+- apps/api/src/identity.ts, attendance.ts, attendance-store.ts에서 인증, 조직과 매장 권한, 세션 조회, ETag, 재시도 키, 마감 잠금, 조건부 갱신과 감사·알림 기록을 통합했다. 성공 결과와 근태 변경은 같은 로컬 D1 배치로 검증했다.
+- apps/api/src/punch.ts에서 서버가 제공한 IPv4·IPv6 주소를 활성 CIDR과 대조한다. 여러 매장이 일치하거나 신뢰할 주소가 없으면 차단한다. 공개 배정과 연결하고 배정 밖의 IN은 관리자에게만 알린다. 중복 출근은 이전 세션을 명시적으로 확인해야 진행된다. OUT 없는 세션은 자정에 종료하지 않는다.
+- apps/api/src/corrections.ts, attendance-detection.ts에서 직원 요청과 취소, 관리자 검토와 수정 승인·거절, 직접 정정 및 예외 처리를 지원한다. 본인 정정 및 승인을 차단하고 원본 이벤트를 보존한다. 누락 검사는 유예시간을 명시한 내부 호출만 가능하다.
+- apps/web/src/lib/api.ts, ui/attendance.tsx, ui/workspace.tsx, apps/web/scripts/local.mjs와 packages/i18n/src/{ko,en,fr}.ts에서 출퇴근과 정정 흐름을 연결했다. 고정 계정 로컬 데모에서만 east의 가상 IP를 사용한다.
+- packages/database/test/attendance.test.mjs와 apps/web/test/attendance.spec.mjs를 추가했다. docs/api/api-03.md에 정책 경계와 확인 방법을, PROGRESS.md에 진행 상황을 기록했다.
+
+## 실제 검증
+- pnpm install --frozen-lockfile, pnpm typecheck, pnpm build 성공.
+- pnpm test 총 164건 통과. 계약 7건, 로컬 D1 66건, API 83건, 웹 8건이다. 기존 Cloudflare 테스트 풀 이름 변경 경고가 있다.
+- 신규 D1 테스트 8건에서 네트워크 위조·중복 범위 거부, 동시 출근과 재시도, 공개 배정 연결, 다른 매장 퇴근 거부, 양쪽 누락과 알림, 월 경계와 마감, 승인·취소 경합, 본인 승인 차단, 원본 보존 및 감사 실패 시 롤백을 확인했다.
+- ORDO_CHROME_CHANNEL=chrome pnpm test:web 26건 통과. 320px에서 직원 출퇴근, 누락 확인 취소, 요청, 관리자 원본 조회 및 승인, 직원 결과 조회를 검증했다. 데모의 비로그인 근무 상태 요청은 401이다.
+- 초기 검증에서 기존 월 마감 행의 중복 삽입을 발견해 없는 달만 생성하도록 수정했다. 브라우저 테스트에서 중복 텍스트 선택과 매장 선택 전 불필요한 일정 요청을 수정하고 전체 재검증했다.
+
+## 미검증과 다음 작업
+- OD-05의 실제 매장별 네트워크, 신뢰 에지 연결, 실기기, 원격 부하 및 실제 푸시는 미검증이다. 운영 DB 접근이나 배포는 하지 않았다. OD-07 감지 유예시간과 자동 실행은 미확정이다.
+- API-04에서는 최신 세션 revision에 연결된 계산 대기와 정책 버전 처리부터 이어간다. 식사 차감·반올림·월 경계 배분을 임의로 적용하지 않았다.
+
+## 의존성과 병합 순서
+#17 → #18 → #19 → #20 → #21 → 이 PR. 기준은 codex/api-02-publication-history d17c976이다. 선행 병합 후 main과 차이를 다시 확인하고 사용자가 병합한다. 커밋은 git log --stat d17c976..codex/api-03-attendance로 확인한다.
+
 # 2026-12-27 · [API-02F] 매장별 스케줄 게시 이력
 
 ## 목적과 범위

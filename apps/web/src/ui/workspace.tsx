@@ -1,3 +1,4 @@
+import { Attendance } from "./attendance";
 import { EmployeeSchedule } from "./employee-schedule";
 import { AdminSchedule } from "./admin-schedule";
 import { Employees, Logout } from "./employees";
@@ -252,27 +253,7 @@ function SectionContent({
   const { t } = useTranslation();
 
   return active.id === "home" ? (
-    <>
-      <section className="panel">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-medium text-muted-foreground">{t("clock")}</h2>
-          <Status>{t("unverified")}</Status>
-        </div>
-        <p>{t("clockUnavailable")}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button disabled>{t("clockIn")}</Button>
-          <Button disabled variant="secondary">
-            {t("clockOut")}
-          </Button>
-        </div>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2>{t("todaySchedule")}</h2>
-        <div className="panel">
-          <p>{t("notReady")}</p>
-        </div>
-      </section>
-    </>
+    <Attendance key={current?.id} me={me} store={current} manager={false} />
   ) : active.id === "overview" ? (
     <>
       {!!visible.length && (
@@ -289,10 +270,7 @@ function SectionContent({
         </section>
       )}
       {me.permissions.includes("attendance.read") && (
-        <section className="panel">
-          <h2>{t("review")}</h2>
-          <p>{t("notReady")}</p>
-        </section>
+        <Attendance key={current?.id} me={me} store={current} manager />
       )}
     </>
   ) : active.id === "profile" ? (
