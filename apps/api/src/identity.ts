@@ -1,3 +1,4 @@
+import { registerAttendance } from "./attendance.js";
 import { registerTemplates } from "./templates.js";
 import { registerSchedule } from "./schedule.js";
 import { registerAvailability } from "./availability.js";
@@ -16,7 +17,13 @@ import { ApiError, type ApiEnv } from "./errors.js";
 import { createApi } from "./index.js";
 import { validate } from "./validate.js";
 
-export type IdentityConfig = { db: D1Database; origin: string; secret: string; invitationTtlMs?: number };
+export type IdentityConfig = {
+  db: D1Database;
+  origin: string;
+  secret: string;
+  invitationTtlMs?: number;
+  clientIp?: (request: Request) => string | undefined;
+};
 
 export function createIdentityApi(config: IdentityConfig) {
   const { db, origin, secret } = config;
@@ -153,6 +160,7 @@ export function createIdentityApi(config: IdentityConfig) {
   });
   registerAvailability(app, access, db);
   registerSchedule(app, access, db, secret);
+  registerAttendance(app, access, config);
   registerTemplates(app, access, db);
   return app;
 }

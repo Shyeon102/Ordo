@@ -26,7 +26,10 @@ export class ApiFailure extends Error {
   }
 }
 
-type Endpoint =
+export type Endpoint =
+  | `/api/v1/me/attendance${string}`
+  | `/api/v1/me/correction-requests${string}`
+  | `/api/v1/me/work-sessions?${string}`
   | "/api/auth/sign-in/username"
   | "/api/v1/health"
   | `/api/v1/stores${string}`

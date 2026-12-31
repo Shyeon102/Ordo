@@ -13,6 +13,7 @@ export async function serveLocal(password, port, demoHashes) {
   try {
     const api = createIdentityApi({
       db: local.db,
+      clientIp: demoHashes ? () => "192.0.2.3" : undefined,
       secret: crypto.randomUUID() + crypto.randomUUID(),
       origin,
       invitationTtlMs: 15 * 60 * 1000,
